@@ -1,0 +1,33 @@
+name: Update posts.json
+
+on:
+  push:
+    paths:
+      - "posts/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate posts.json
+        run: |
+          python3 - <<'PY'
+          import os, json
+          names = sorted(f for f in os.listdir("posts")
+                         if os.path.isfile(os.path.join("posts", f)) and not f.startswith("."))
+          with open("posts.json", "w", encoding="utf-8") as fp:
+              json.dump(names, fp, ensure_ascii=False, indent=1)
+          PY
+
+      - name: Commit
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add posts.json
+          git diff --cached --quiet || (git commit -m "Update posts.json" && git push)
