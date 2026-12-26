@@ -390,7 +390,7 @@
           downloadUrl: i.dlFile || i.img,
           fileName: i.dlFile ? `${i.baseName}.${i.ext}` : `${i.baseName}.png`,
           extLabel: i.ext || "IMG"
-        })).reverse();
+        }));
         renderPosts();
       } catch (err) {
         resultCount.textContent = "Chưa tải được danh sách";

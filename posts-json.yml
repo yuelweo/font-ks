@@ -1,0 +1,58 @@
+name: Update posts.json
+
+on:
+  push:
+    paths:
+      - "posts/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # cần toàn bộ lịch sử để biết font nào thêm sau
+
+      - name: Generate posts.json
+        run: |
+          python3 - <<'PY'
+          import os, json, subprocess
+
+          # Thời điểm mỗi file được thêm vào repo lần đầu
+          log = subprocess.run(
+              ["git", "-c", "core.quotepath=false", "log", "--reverse", "--no-renames",
+               "--diff-filter=A", "--format=@%ct", "--name-only", "--", "posts"],
+              capture_output=True, encoding="utf-8", check=True).stdout
+          added, t = {}, 0
+          for line in log.splitlines():
+              if line.startswith("@"):
+                  t = int(line[1:])
+              elif line:
+                  added.setdefault(os.path.basename(line), t)
+
+          names = [f for f in os.listdir("posts")
+                   if os.path.isfile(os.path.join("posts", f)) and not f.startswith(".")]
+
+          # Ảnh + file cùng tên = 1 font; ngày của font = ngày file đầu tiên của nó
+          font_date = {}
+          for f in names:
+              base = os.path.splitext(f)[0]
+              font_date[base] = min(added.get(f, 0), font_date.get(base, float("inf")))
+
+          # Mới nhất lên đầu, cùng lúc thì theo tên A-Z
+          names.sort(key=lambda f: (-font_date[os.path.splitext(f)[0]], f.lower()))
+
+          with open("posts.json", "w", encoding="utf-8") as fp:
+              json.dump(names, fp, ensure_ascii=False, indent=1)
+          PY
+
+      - name: Commit
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add posts.json
+          git diff --cached --quiet || (git commit -m "Update posts.json" && git push)
