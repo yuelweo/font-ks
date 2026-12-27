@@ -248,6 +248,46 @@
     .scroll-top-btn.visible { opacity: 1; transform: translateY(0); pointer-events: auto; }
     .scroll-top-btn:hover { border-color: #9db8e0; }
 
+    .thumb-wrap {
+      width: 100%;
+      padding: 0;
+      border: none;
+      cursor: zoom-in;
+    }
+
+    .viewer {
+      margin: auto;
+      width: min(92vw, calc(100vh - 150px), 900px);
+      width: min(92vw, calc(100dvh - 150px), 900px);
+      min-width: min(92vw, 300px);
+      max-width: none;
+      max-height: 96vh;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--card);
+      color: var(--ink);
+    }
+    .viewer::backdrop { background: rgba(8, 24, 62, 0.78); }
+    .viewer img { width: 100%; aspect-ratio: 1 / 1; object-fit: contain; display: block; border-radius: 10px; background: #e8f0fb; }
+    .viewer-bar { display: flex; align-items: center; gap: 10px; padding: 10px 2px 0; }
+    .viewer-bar .post-title { flex: 1; min-width: 0; }
+    .viewer-bar .dl-btn { flex: 0 0 auto; min-height: 44px; }
+    .viewer-close {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--ink);
+      font-size: 1.4rem;
+      cursor: pointer;
+    }
+    body:has(.viewer[open]) { overflow: hidden; }
+
     @keyframes fadeUp {
       from { opacity: 0; transform: translateY(10px); }
       to { opacity: 1; transform: translateY(0); }
@@ -280,6 +320,15 @@
     <div class="meta-bar"><span id="resultCount">Đang quét thư mục posts/ từ GitHub...</span></div>
     <section id="postGrid" class="grid"></section>
   </main>
+
+  <dialog id="viewer" class="viewer">
+    <button type="button" class="viewer-close" aria-label="Đóng">×</button>
+    <img id="viewerImg" alt="" />
+    <div class="viewer-bar">
+      <h2 id="viewerTitle" class="post-title"></h2>
+      <button type="button" id="viewerDl" class="dl-btn"><span>Download</span></button>
+    </div>
+  </dialog>
 
   <button id="scrollTopBtn" class="scroll-top-btn" type="button" title="Lên đầu trang" aria-label="Lên đầu trang">↑</button>
 
@@ -398,6 +447,23 @@
       }
     }
 
+    // Dung lượng file lấy từ GitHub. Nếu lỗi thì chỉ ẩn số MB, trang vẫn chạy bình thường.
+    let fileSizes = {};
+    async function loadFileSizes() {
+      try {
+        const res = await fetch(`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${FOLDER_PATH}`);
+        if (!res.ok) return;
+        (await res.json()).forEach((f) => { fileSizes[f.name] = f.size; });
+        renderPosts(searchInput.value);
+      } catch {}
+    }
+
+    function formatSize(bytes) {
+      if (!bytes) return "";
+      if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+      return `${(bytes / 1024 / 1024).toFixed(1).replace(".", ",")} MB`;
+    }
+
     function renderPosts(keyword = "") {
       const q = keyword.trim().toLowerCase();
       const filtered = allPosts.filter((p) =>
@@ -410,19 +476,43 @@
       }
       postGrid.innerHTML = filtered.map((post, idx) => `
         <article class="post-card" style="animation-delay: ${Math.min(idx * 35, 260)}ms">
-          <div class="thumb-wrap"><img src="${post.imageUrl}" alt="${post.title}" loading="lazy" /></div>
+          <button type="button" class="thumb-wrap" title="Xem to"><img src="${post.imageUrl}" alt="${post.title}" loading="lazy" /></button>
           <div class="post-body">
             <h2 class="post-title">${post.title}</h2>
             <div class="action-row">
               <button type="button" class="dl-btn" data-url="${post.downloadUrl}" data-filename="${post.fileName}"><span>Download</span></button>
-              <span class="post-ext">${post.extLabel}</span>
+              <span class="post-ext">${[post.extLabel, formatSize(fileSizes[post.fileName])].filter(Boolean).join(" · ")}</span>
             </div>
           </div>
         </article>
       `).join("");
     }
 
-    postGrid.addEventListener("click", async (e) => {
+    const viewer = document.getElementById("viewer");
+    const viewerDl = document.getElementById("viewerDl");
+
+    postGrid.addEventListener("click", (e) => {
+      const thumb = e.target.closest(".thumb-wrap");
+      if (!thumb) return;
+      const card = thumb.closest(".post-card");
+      const img = thumb.querySelector("img");
+      const btn = card.querySelector(".dl-btn");
+      document.getElementById("viewerImg").src = img.src;
+      document.getElementById("viewerImg").alt = img.alt;
+      document.getElementById("viewerTitle").textContent = img.alt;
+      const size = formatSize(fileSizes[btn.dataset.filename]);
+      viewerDl.innerHTML = `<span>Download${size ? ` · ${size}` : ""}</span>`;
+      viewerDl.dataset.url = btn.dataset.url;
+      viewerDl.dataset.filename = btn.dataset.filename;
+      viewer.showModal();
+    });
+
+    // Bấm nút × hoặc bấm ra ngoài khung thì đóng (phím Esc có sẵn)
+    viewer.addEventListener("click", (e) => {
+      if (e.target === viewer || e.target.closest(".viewer-close")) viewer.close();
+    });
+
+    async function handleDownload(e) {
       const btn = e.target.closest(".dl-btn");
       if (!btn || btn.disabled) return;
       const url = btn.dataset.url, fileName = btn.dataset.filename || "font-download";
@@ -445,10 +535,13 @@
         btn.innerHTML = `<span>Lỗi tải file</span>`;
         setTimeout(() => { btn.innerHTML = orig; btn.disabled = false; }, 1800);
       }
-    });
+    }
+
+    postGrid.addEventListener("click", handleDownload);
+    viewer.addEventListener("click", handleDownload);
 
     searchInput.addEventListener("input", (e) => renderPosts(e.target.value));
-    fetchRepoFiles();
+    fetchRepoFiles().then(loadFileSizes);
   </script>
 </body>
 </html>
