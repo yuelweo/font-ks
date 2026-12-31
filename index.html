@@ -846,11 +846,12 @@
       resize();
 
       // Độ dày tối đa tại mỗi cột (mặt gợn nhẹ). Lúc mới mở gần như chưa có tuyết, rơi lâu mới đầy
+      const floorMax = () => H / 3;
       const cap = (sh, i) => {
         const k = i + sh.seed;
         return sh.card ? 9.5 + Math.sin(k / 5.3) * 1.3 + Math.sin(k / 2.1 + 1) * 0.7 // trên thẻ chỉ đọng mỏng, khoảng 3mm
-                       // đáy màn hình: đọng lâu thì dâng tới khoảng nửa màn hình
-                       : H * 0.5 * (1 + Math.sin(k / 37) * 0.1 + Math.sin(k / 11 + 2) * 0.05);
+                       // đáy màn hình: dâng tối đa 1/3 màn hình, giữa gồ lên nhẹ, hai bên thấp hơn, gợn mềm
+                       : floorMax() * (0.66 + 0.3 * Math.sin(Math.PI * clamp(i * COL / W, 0, 1)) + 0.04 * Math.sin(i * COL / W * 16 + 1));
       };
       function fit(sh, x, y, w) {
         Object.assign(sh, { x, y, w });
@@ -884,7 +885,7 @@
         const i = col(sh, x);
         [0.2, 0.6, 0.2].forEach((k, d) => {
           const j = i + d - 1;
-          if (j >= 0 && j < sh.pile.length) sh.pile[j] = Math.min(sh.card ? 11.5 : H * 0.58, sh.pile[j] + amount * k);
+          if (j >= 0 && j < sh.pile.length) sh.pile[j] = Math.min(sh.card ? 11.5 : floorMax(), sh.pile[j] + amount * k);
         });
       }
       // Chỗ tâm cục tuyết khi nằm trên lớp tuyết: lún vào một phần
@@ -927,7 +928,7 @@
         const reach = r * 1.6;
         for (let i = col(sh, x - reach); i <= col(sh, x + reach); i++) {
           const d = Math.abs(sh.x + i * COL - x) / reach;
-          if (d < 1) sh.pile[i] = Math.min(sh.card ? 11.5 : H * 0.58, sh.pile[i] + r * 0.8 * (1 + Math.cos(d * Math.PI)) / 2 * rand(0.75, 1.15));
+          if (d < 1) sh.pile[i] = Math.min(sh.card ? 11.5 : floorMax(), sh.pile[i] + r * 0.8 * (1 + Math.cos(d * Math.PI)) / 2 * rand(0.75, 1.15));
         }
       }
       function destroy(b) {
@@ -938,13 +939,33 @@
         heap(sh, b.x, b.r);
         balls = balls.filter((o) => o !== b);
       }
+      // Vung tay quét tuyết dưới đáy: một đường quét gọt được một lớp dày, khoảng 4 - 5 đường là sạch
+      const SWEEP = 40, REACH = 90; // bề rộng nhát quét mỗi bên, và với tới được bao nhiêu phía trên mặt tuyết
+      const canSweep = (x, y) => onShelf(floor, x) && floor.pile[col(floor, x)] > 0.5 && y >= snowTop(floor, x) - REACH;
+      function sweep(x0, x, rise, push) {
+        const lo = Math.min(x0, x), hi = Math.max(x0, x);
+        let got = 0;
+        for (let i = col(floor, lo - SWEEP); i <= col(floor, hi + SWEEP); i++) {
+          const cx = i * COL;
+          // gọt theo quãng tay đi qua cột này, nên rê nhanh hay chậm đều ra như nhau
+          let part = Math.max(0, Math.min(hi, cx + SWEEP) - Math.max(lo, cx - SWEEP));
+          if (Math.abs(cx - x) < SWEEP) part += rise * 0.3;
+          const t = Math.min(floor.pile[i] || 0, H * 0.1 * Math.min(1, part / (SWEEP * 2)));
+          floor.pile[i] -= t; got += t;
+        }
+        for (let n = Math.min(14, got / 90); n > Math.random() && bits.length < 400; n--) { // tuyết hất tung theo hướng quét
+          const bx = rand(lo, hi + 1);
+          bits.push({ x: bx, y: snowTop(floor, bx) - 4, r: rand(1.5, 4.5), vx: push * rand(0.1, 0.35) + rand(-90, 90), vy: -rand(120, 420), life: rand(0.8, 1.7) });
+        }
+      }
       let lastBreak = 0;
-      function digAt(x, y) {
+      function digAt(x, y, x0 = x) {
         const b = ballAt(x, y);
         if (b && b !== held) {
           if (performance.now() - lastBreak > 110) { lastBreak = performance.now(); destroy(b); }
           return;
         }
+        if (x !== x0 && canSweep(x, y)) return sweep(x0, x, 0, (x - x0) * 60);
         const sh = [floor, ...shelves].find((h) => onShelf(h, x) && y <= h.y + 14 && y >= snowTop(h, x) - 10);
         if (!sh) return;
         const got = scoop(sh, x, 11, 7);
@@ -983,10 +1004,11 @@
         const now = performance.now(), x = e.clientX, y = e.clientY + scrollY;
         const dt = mouse ? Math.max(16, now - mouse.t) / 1000 : 1;
         const moved = mouse ? Math.hypot(x - mouse.x, y - mouse.y) : 0;
+        const from = mouse ? { x: mouse.x, y: mouse.y } : { x, y };
         mouse = { x, y, t: now, vx: mouse ? (x - mouse.x) / dt : 0, vy: mouse ? (y - mouse.y) / dt : 0 };
         if (!press) {
           cursor(canGrab(x, y, e.target) ? "grab" : "");
-          if (e.pointerType === "mouse" && !e.buttons) hover(x, y, moved, e.target);
+          if (e.pointerType === "mouse" && !e.buttons) hover(x, y, moved, e.target, from);
           return;
         }
         if (press.mode === "wait") { // nhích đủ xa mới tính, bấm một cái không làm cục tuyết nhảy lên
@@ -1002,7 +1024,7 @@
         }
         if (press.mode === "dig") { // phá dọc theo cả đoạn chuột vừa đi
           const steps = Math.ceil(Math.hypot(x - press.lx, y - press.ly) / 8);
-          for (let i = 1; i <= steps; i++) digAt(press.lx + (x - press.lx) * i / steps, press.ly + (y - press.ly) * i / steps);
+          for (let i = 1; i <= steps; i++) digAt(press.lx + (x - press.lx) * i / steps, press.ly + (y - press.ly) * i / steps, press.lx + (x - press.lx) * (i - 1) / steps);
         } else if (held) { held.tx = x; held.ty = y; }
         press.lx = x; press.ly = y;
       });
@@ -1015,7 +1037,7 @@
       }
       // Rê chuột (không bấm): quét nhanh = phá tuyết, di ngang chậm = vo thành cục
       let travel = 0;
-      function hover(x, y, moved, target) {
+      function hover(x, y, moved, target, from) {
         if (!fxOn || onTop(target)) return;
         const touched = ballAt(x, y);
         if (touched) {
@@ -1027,6 +1049,7 @@
         const vx = mouse.vx, vy = mouse.vy, speed = Math.hypot(vx, vy);
         if (speed > 650) { // phá
           travel = 0;
+          if (canSweep(x, y)) return sweep(from.x, x, Math.abs(y - from.y), vx);
           if (!sh) return;
           const got = scoop(sh, x, 14, 6);
           for (let i = 0; i < got / 4 && bits.length < 400; i++)
@@ -1649,8 +1672,17 @@
           for (let i = 0; i < pile.length; i++) { // tích dần, chỗ nhanh chỗ chậm
             const most = cap(sh, i);
             const uneven = sh.card ? 1 + 0.6 * Math.sin((i + sh.seed) / 5) // chỗ đọng nhiều, chỗ ít, đổi dần theo thời gian
-              : 1 + 0.2 * Math.sin(i / 29 + sh.seed + now / 40000) + 0.1 * Math.sin(i / 8 + now / 23000);
-            if (fxOn && pile[i] < most) pile[i] = Math.min(most, pile[i] + dt * (sh.card ? 0.12 : 0.55) * uneven * (1 + 5 * storm));
+              : 1 + 0.08 * Math.sin(i / 29 + sh.seed + now / 40000);
+            if (fxOn && pile[i] < most) pile[i] = Math.min(most, pile[i] + dt * (sh.card ? 0.12 : 0.55 * most / floorMax()) * uneven * (1 + 5 * storm));
+          }
+          if (!sh.card) { // mặt đất tự san chỗ lởm chởm, nhưng vẫn giữ dáng gồ nhẹ ở giữa
+            const shape = pile.map((_, i) => cap(sh, i));
+            const fill = pile.reduce((a, h) => a + h, 0) / shape.reduce((a, h) => a + h, 0); // đang đầy bao nhiêu phần
+            const off = pile.map((h, i) => h - shape[i] * fill), k = Math.min(0.24, dt * 6); // độ lệch so với dáng chuẩn
+            const even = (i, j) => { const move = (off[i] - off[j]) * k; off[i] -= move; off[j] += move; };
+            for (let i = 0; i < off.length - 1; i++) even(i, i + 1);
+            for (let i = off.length - 1; i > 0; i--) even(i, i - 1);
+            off.forEach((d, i) => pile[i] = clamp(shape[i] * fill + d, 0, floorMax()));
           }
           for (let i = 0; i < pile.length - 1; i++) {
             const d = pile[i] - pile[i + 1];
