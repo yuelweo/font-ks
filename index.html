@@ -121,7 +121,7 @@
     main { max-width: 1220px; margin: 0 auto; padding: 18px 20px 88px; }
 
     .meta-bar {
-      margin-bottom: 20px;
+      margin-bottom: 68px; /* chừa chỗ cho tuyết */
       padding: 0 4px;
       color: var(--muted);
       font-size: 0.88rem;
@@ -288,6 +288,77 @@
     }
     body:has(.viewer[open]) { overflow: hidden; }
 
+    .tools { display: flex; align-items: center; gap: 8px; flex: 0 1 470px; }
+    .tools .search-box-wrap { flex: 1; min-width: 0; }
+    .tool-btn {
+      flex: 0 0 44px; height: 44px; display: grid; place-items: center;
+      border-radius: 50%; border: 1px solid var(--line);
+      background: var(--card); color: var(--ink); cursor: pointer;
+    }
+    .tool-btn:hover { border-color: #9db8e0; }
+    .tool-btn svg { width: 20px; height: 20px; }
+    .tool-btn.off { color: var(--muted); opacity: 0.6; }
+    .tool-btn .slash { display: none; }
+    .tool-btn.off .slash { display: inline; }
+    /* bật/tắt tuyết: gió cuốn rồi mờ dần, biểu tượng xoay một vòng */
+    .snow { transition: opacity 0.9s ease, visibility 0s; }
+    html.no-fx .snow { opacity: 0; visibility: hidden; transition: opacity 0.6s ease 1s, visibility 0s 1.6s; }
+    #fxBtn svg { transition: transform 0.7s ease; }
+    #fxBtn:not(.off) svg { transform: rotate(360deg); }
+    /* vị trí thẻ giữ nguyên dù bật hay tắt tuyết */
+    .grid { row-gap: 32px; } /* chừa chỗ cho tuyết trên từng thẻ */
+    body { padding-bottom: 50vh; } /* cuối trang còn chỗ để cuộn thẻ lên khỏi lớp tuyết dày */
+
+    /* ===== Chế độ tối ===== */
+    :root[data-theme="dark"] {
+      --bg: #0d1526; --card: #16213a; --ink: #e3ebfa; --muted: #93a5c8;
+      --line: #27365a; --accent: #8aabec; --accent-hover: #a5bff3; --pink: #46304a;
+      color-scheme: dark;
+    }
+    [data-theme="dark"] header { background: rgba(13, 21, 38, 0.92); }
+    [data-theme="dark"] .dl-btn { color: #0d1526; }
+    [data-theme="dark"] .thumb-wrap, [data-theme="dark"] .viewer img { background: #1d2945; }
+
+    ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+    #themeBtn { position: relative; }
+    #themeBtn svg { position: absolute; transition: transform 0.45s ease, opacity 0.3s ease; }
+    #themeBtn .sun { opacity: 0; transform: rotate(-90deg) scale(0.4); }
+    [data-theme="dark"] #themeBtn .sun { opacity: 1; transform: none; }
+    [data-theme="dark"] #themeBtn .moon { opacity: 0; transform: rotate(90deg) scale(0.4); }
+    /* nút Bắc Cực: sao và dải cực quang, cùng kiểu với hai nút bên cạnh */
+    #arcticBtn[aria-pressed="true"] { color: #8fc4ff; background: #1b3566; border-color: #6ea8ff; box-shadow: 0 0 14px rgba(110, 168, 255, 0.45); }
+    #arcticBtn svg { overflow: visible; }
+    #arcticBtn .star, #arcticBtn .spark { transform-box: fill-box; transform-origin: center; transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    #arcticBtn .aurora { stroke-dasharray: 1 1; }
+    #arcticBtn:hover .star { transform: rotate(90deg) scale(1.08); }
+    #arcticBtn:hover .spark, #arcticBtn[aria-pressed="true"] .spark { animation: twinkle 1.4s ease-in-out infinite; }
+    #arcticBtn[aria-pressed="true"] .star { transform: rotate(180deg); animation: starPulse 2.8s ease-in-out infinite; }
+    #arcticBtn[aria-pressed="true"] .aurora { animation: drawAurora 2.8s ease-in-out infinite; }
+    @keyframes twinkle { 50% { transform: scale(0.45) rotate(45deg); opacity: 0.5; } }
+    @keyframes starPulse { 50% { scale: 0.86; } }
+    @keyframes drawAurora { 0%, 60% { stroke-dashoffset: 0; } 76% { stroke-dashoffset: -1; } 76.1% { stroke-dashoffset: 1; } 92%, 100% { stroke-dashoffset: 0; } }
+    @media (prefers-reduced-motion: reduce) { #arcticBtn svg * { animation: none !important; transition: none; } }
+    @media (max-width: 420px) { .tools { gap: 6px; } }
+
+    /* ===== Trời Bắc Cực (xanh - hồng), nằm phía sau, không xê dịch thẻ ===== */
+    #sky { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; display: none; }
+    html.arctic #sky { display: block; }
+    html.arctic { background: #0d1526; }
+    html.arctic body { background: transparent; }
+    html.arctic header { background: rgba(10, 17, 34, 0.6); }
+    html.arctic .post-card { background: rgba(22, 33, 58, 0.78); }
+
+    /* ===== Hiệu ứng ===== */
+    .grid.no-anim .post-card { animation: none; }
+    .viewer[open] { animation: popIn 0.25s ease; }
+    @keyframes popIn { from { opacity: 0; scale: 0.94; } to { opacity: 1; scale: 1; } }
+
+    .snow { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 10; pointer-events: none; }
+    @media (prefers-reduced-motion: reduce) {
+      .snow { display: none; }
+      .viewer[open] { animation: none; }
+    }
+
     @keyframes fadeUp {
       from { opacity: 0; transform: translateY(10px); }
       to { opacity: 1; transform: translateY(0); }
@@ -300,6 +371,9 @@
   </style>
 </head>
 <body>
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <canvas id="snow" class="snow" aria-hidden="true"></canvas>
+
   <header id="siteHeader">
     <div class="header-row">
       <div class="site-heading">
@@ -307,11 +381,27 @@
         <p class="site-note">KHÔNG SỬ DỤNG THƯƠNG MẠI</p>
       </div>
 
+      <div class="tools">
       <div class="search-box-wrap">
         <div class="search-box">
           <input id="searchInput" type="search" placeholder="Tìm tên font..." autocomplete="off" />
           <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>
         </div>
+      </div>
+        <button type="button" id="themeBtn" class="tool-btn" title="Chế độ tối / sáng" aria-label="Chế độ tối">
+          <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.500"/><path d="M12 2v2.500M12 19.500V22M2 12h2.500M19.500 12H22M4.900 4.900l1.800 1.800M17.300 17.300l1.800 1.800M4.900 19.100l1.800-1.800M17.300 6.700l1.800-1.800"/></svg>
+          <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z"/></svg>
+        </button>
+        <button type="button" id="arcticBtn" class="tool-btn" title="Chế độ Bắc Cực" aria-label="Chế độ Bắc Cực" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path class="star" d="M10 3c.6 3.4 2.6 5.4 6 6-3.4.6-5.4 2.6-6 6-.6-3.4-2.6-5.4-6-6 3.4-.6 5.4-2.6 6-6z"/>
+            <path class="spark" fill="currentColor" stroke="none" d="M19 2c.35 2 1.3 2.95 3.3 3.3-2 .35-2.950 1.3-3.3 3.3-.35-2-1.3-2.95-3.3-3.3 2-.35 2.95-1.3 3.3-3.3z"/>
+            <path class="aurora" pathLength="1" d="M3 20c3-2.5 5.5 1 9-.5s5.500-2 9-.5"/>
+          </svg>
+        </button>
+        <button type="button" id="fxBtn" class="tool-btn" title="Bật / tắt tuyết" aria-label="Hiệu ứng tuyết">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 3v18M4.200 7.500l15.600 9M4.200 16.500l15.600-9M9.500 4l2.500 2.500L14.500 4M9.500 20l2.500-2.500 2.500 2.500M3.500 10.500l3.400-1-.8-3.400M20.500 13.500l-3.400 1 .8 3.400M3.500 13.500l3.400 1-.8 3.400M20.500 10.500l-3.400-1 .8-3.400"/><path class="slash" d="M3 3l18 18" stroke-width="2.6"/></svg>
+        </button>
       </div>
     </div>
   </header>
@@ -454,6 +544,7 @@
         const res = await fetch(`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${FOLDER_PATH}`);
         if (!res.ok) return;
         (await res.json()).forEach((f) => { fileSizes[f.name] = f.size; });
+        postGrid.classList.add("no-anim"); // để các thẻ không nhấp nháy lại
         renderPosts(searchInput.value);
       } catch {}
     }
@@ -540,7 +631,1128 @@
     postGrid.addEventListener("click", handleDownload);
     viewer.addEventListener("click", handleDownload);
 
-    searchInput.addEventListener("input", (e) => renderPosts(e.target.value));
+    searchInput.addEventListener("input", (e) => {
+      postGrid.classList.remove("no-anim");
+      renderPosts(e.target.value);
+    });
+
+    // ===== Nút chế độ tối và nút tắt tuyết (trình duyệt nhớ lựa chọn) =====
+    const root = document.documentElement;
+    const remember = (key, value) => { try { localStorage.setItem(key, value); } catch {} };
+    const recall = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
+    const themeBtn = document.getElementById("themeBtn");
+    const fxBtn = document.getElementById("fxBtn");
+    let darkMode = false, fxOn = recall("fx") !== "off";
+    let fxOffAt = -Infinity, fxOnAt = -Infinity; // lúc vừa bấm tắt / bật, để gió kịp thổi
+    let theme = "light", plain = "light"; // plain: sáng/tối đang chọn, để quay về khi rời Bắc Cực
+    const arcticBtn = document.getElementById("arcticBtn");
+    function setTheme(name) {
+      theme = name;
+      if (name !== "arctic") plain = name;
+      darkMode = name !== "light";
+      root.dataset.theme = darkMode ? "dark" : "light";
+      root.classList.toggle("arctic", name === "arctic");
+      themeBtn.setAttribute("aria-pressed", name === "dark");
+      arcticBtn.setAttribute("aria-pressed", name === "arctic");
+      dispatchEvent(new Event("themechange"));
+    }
+    function setFx(on) {
+      fxOn = on;
+      root.classList.toggle("no-fx", !on);
+      root.style.cursor = "";
+      fxBtn.classList.toggle("off", !on);
+      fxBtn.setAttribute("aria-pressed", on);
+    }
+    const systemTheme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    const saved = recall("theme");
+    setTheme(recall("plain") || (saved === "light" || saved === "dark" ? saved : systemTheme));
+    if (saved === "arctic") setTheme("arctic");
+    setFx(fxOn);
+    // đổi chế độ: màu mới loang tròn ra từ nút vừa bấm
+    function switchTheme(button, name) {
+      const apply = () => { setTheme(name); remember("theme", theme); remember("plain", plain); };
+      if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return apply();
+      const box = button.getBoundingClientRect(), x = box.left + box.width / 2, y = box.top + box.height / 2;
+      const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+      document.startViewTransition(apply).ready.then(() => root.animate(
+        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${far}px at ${x}px ${y}px)`] },
+        { duration: 650, easing: "ease-in-out", pseudoElement: "::view-transition-new(root)" }
+      )).catch(() => {});
+    }
+    themeBtn.addEventListener("click", () => switchTheme(themeBtn, theme === "light" ? "dark" : "light"));
+    arcticBtn.addEventListener("click", () => switchTheme(arcticBtn, theme === "arctic" ? plain : "arctic"));
+    fxBtn.addEventListener("click", () => { if (fxOn) fxOffAt = performance.now(); else fxOnAt = performance.now(); setFx(!fxOn); remember("fx", fxOn ? "on" : "off"); });
+
+    // ===== Trời Bắc Cực: sao lấp lánh, cực quang xanh hồng, trăng, sao băng, núi băng =====
+    (function sky() {
+      const canvas = document.getElementById("sky"), g = canvas.getContext("2d");
+      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const rand = (a, b) => a + Math.random() * (b - a);
+      const back = document.createElement("canvas");  // nền cố định: trời và sao, chỉ vẽ lại khi đổi cỡ
+      const glow = document.createElement("canvas");  // cực quang vẽ nhỏ rồi phóng to cho mềm
+      let W, H, twinkles = [], comet = null, nextComet = 0, running = false, last = 0;
+      const disc = (c, x, y, r, color) => { c.fillStyle = color; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); };
+      function resize() {
+        W = innerWidth; H = innerHeight;
+        const d = Math.min(devicePixelRatio || 1, 2);
+        canvas.width = back.width = W * d; canvas.height = back.height = H * d;
+        glow.width = Math.ceil(W / 3); glow.height = Math.ceil(H / 3);
+        g.setTransform(d, 0, 0, d, 0, 0);
+        const b = back.getContext("2d");
+        b.setTransform(d, 0, 0, d, 0, 0);
+        const fill = b.createLinearGradient(0, 0, 0, H);
+        fill.addColorStop(0, "#040817"); fill.addColorStop(0.45, "#0b1538"); fill.addColorStop(0.8, "#182552"); fill.addColorStop(1, "#33294f");
+        b.fillStyle = fill; b.fillRect(0, 0, W, H);
+        const tint = () => ["255, 255, 255", "255, 255, 255", "190, 215, 255", "255, 205, 228"][Math.random() * 4 | 0];
+        const bell = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5; // dồn về giữa dải
+        // Ngân Hà chạy chéo màn hình: quầng mờ xanh - hồng rồi rắc sao li ti
+        const long = Math.hypot(W, H), angle = -Math.atan2(H * 0.8, W), thick = Math.min(W, H) * 0.2;
+        const onBand = () => {
+          const along = (Math.random() - 0.5) * long * 1.1, off = bell() * thick * (1 + 0.3 * Math.sin(along / 140));
+          return [W * 0.55 + Math.cos(angle) * along - Math.sin(angle) * off, H * 0.42 + Math.sin(angle) * along + Math.cos(angle) * off];
+        };
+        for (let i = 0; i < 150; i++) {
+          const [x, y] = onBand(), r = rand(30, 110), color = Math.random() < 0.35 ? "210, 140, 200" : "120, 160, 235";
+          const cloud = b.createRadialGradient(x, y, 0, x, y, r);
+          cloud.addColorStop(0, `rgba(${color}, ${rand(0.025, 0.06)})`); cloud.addColorStop(1, `rgba(${color}, 0)`);
+          disc(b, x, y, r, cloud);
+        }
+        for (let i = 0; i < Math.round(W * H / 450); i++) {
+          const [x, y] = onBand();
+          disc(b, x, y, rand(0.25, 0.8), `rgba(${tint()}, ${rand(0.15, 0.7)})`);
+        }
+        // sao khắp trời: phần lớn li ti, vài ngôi to có quầng
+        for (let i = 0; i < Math.round(W * H / 1100); i++)
+          disc(b, rand(0, W), rand(0, H), 0.25 + Math.random() ** 5 * 1.6, `rgba(${tint()}, ${rand(0.25, 0.95)})`);
+        for (let i = 0; i < Math.round(W * H / 30000); i++) {
+          const x = rand(0, W), y = rand(0, H * 0.9), color = tint();
+          const halo = b.createRadialGradient(x, y, 0, x, y, 8);
+          halo.addColorStop(0, `rgba(${color}, 0.55)`); halo.addColorStop(1, `rgba(${color}, 0)`);
+          disc(b, x, y, 8, halo); disc(b, x, y, rand(1.1, 1.8), `rgb(${color})`);
+        }
+        twinkles = Array.from({ length: Math.round(W * H / 9000) }, () => ({ x: rand(0, W), y: rand(0, H * 0.85), r: rand(0.7, 1.7), p: rand(0, 6.3), v: rand(0.8, 2.6), c: tint() }));
+      }
+      // một dải cực quang như rèm lụa: chân rèm sáng, tia dọc vươn cao rồi tan, chỗ gấp nếp thì sáng hơn
+      function ribbon(c, t, base, amp, tall, low, high, strength, seed) {
+        const w = glow.width, h = glow.height;
+        const path = (u) => h * base + (Math.sin(u / 260 + t * 0.16 + seed) * amp + Math.sin(u / 97 - t * 0.27 + seed * 2) * amp * 0.5
+          + Math.sin(u / 41 + t * 0.4 + seed * 4) * amp * 0.14) * h;
+        for (let x = 0; x < w; x++) {
+          const u = x * 3, y = path(u);
+          const fold = Math.min(1, Math.abs(path(u + 9) - y) / (h * amp * 0.09 + 0.01));
+          const ray = 0.55 + 0.27 * Math.sin(u / 9 + Math.sin(u / 43 + t * 0.55) * 3 + seed) + 0.18 * Math.sin(u / 23 - t * 0.8 + seed);
+          const swell = Math.max(0, 0.5 + 0.5 * Math.sin(u / 230 - t * 0.2 + seed * 3)) * 0.75 + 0.25;
+          const power = strength * swell * (0.7 + 0.45 * fold);
+          const top = y - h * tall * (0.4 + 0.6 * ray), bottom = y + h * 0.035;
+          const fade = c.createLinearGradient(0, top, 0, bottom);
+          fade.addColorStop(0, `rgba(${high}, 0)`);
+          fade.addColorStop(0.45, `rgba(${high}, ${power * ray * 0.35})`);
+          fade.addColorStop(0.84, `rgba(${low}, ${power * (0.4 + ray * 0.6)})`);
+          fade.addColorStop(1, `rgba(${low}, 0)`);
+          c.fillStyle = fade; c.fillRect(x, top, 1, bottom - top);
+        }
+      }
+      function draw(now) {
+        const t = now / 1000;
+        g.drawImage(back, 0, 0, W, H);
+        twinkles.forEach((s) => {
+          const a = Math.max(0, Math.sin(t * s.v + s.p)) ** 4;
+          disc(g, s.x, s.y, s.r * (0.7 + a), `rgba(${s.c}, ${0.15 + 0.85 * a})`);
+          if (a > 0.6 && s.r > 1.3) { // lúc sáng nhất thì loé tia
+            g.strokeStyle = `rgba(${s.c}, ${a - 0.5})`; g.lineWidth = 0.8; g.beginPath();
+            g.moveTo(s.x - 7, s.y); g.lineTo(s.x + 7, s.y); g.moveTo(s.x, s.y - 7); g.lineTo(s.x, s.y + 7); g.stroke();
+          }
+        });
+        const top = document.querySelector("header").offsetHeight;
+        // chòm Gấu Lớn và sao Bắc Cực — bầu trời đặc trưng của phương bắc
+        const unit = Math.min(1.2, Math.max(0.65, W / 1100)), ox = W < 600 ? 140 : W * 0.24, oy = top + 8; // né dòng "Tổng cộng" bên trái
+        const dipper = [[0, 38], [34, 26], [62, 34], [92, 46], [96, 76], [142, 82], [156, 52]].map(([x, y]) => [ox + x * unit, oy + y * unit]);
+        g.strokeStyle = "rgba(200, 215, 255, 0.3)"; g.lineWidth = 1; g.beginPath();
+        [...dipper, dipper[3]].forEach(([x, y], i) => g[i ? "lineTo" : "moveTo"](x, y));
+        g.stroke();
+        dipper.forEach(([x, y], i) => disc(g, x, y, 2 + 0.4 * Math.sin(t * 1.4 + i), "#f4f7ff"));
+        const px = ox + 250 * unit, py = oy + 12 * unit, len = 9 + Math.sin(t * 1.1) * 2;
+        g.save(); g.shadowColor = "#f8c4dc"; g.shadowBlur = 12; disc(g, px, py, 3, "#fff"); g.strokeStyle = "#fff"; g.lineWidth = 1;
+        g.beginPath(); g.moveTo(px - len, py); g.lineTo(px + len, py); g.moveTo(px, py - len); g.lineTo(px, py + len); g.stroke(); g.restore();
+        // cực quang
+        const c = glow.getContext("2d");
+        c.clearRect(0, 0, glow.width, glow.height);
+        c.globalCompositeOperation = "lighter";
+        ribbon(c, t, 0.38, 0.09, 0.34, "105, 205, 255", "95, 110, 255", 0.55, 1);    // xanh
+        ribbon(c, t, 0.27, 0.075, 0.24, "240, 140, 205", "150, 110, 255", 0.42, 3.6); // hồng
+        ribbon(c, t, 0.6, 0.06, 0.2, "130, 170, 255", "240, 140, 200", 0.17, 5.2);    // vệt mờ phía xa
+        g.globalCompositeOperation = "lighter";
+        g.drawImage(glow, 0, 0, W, H);
+        g.globalCompositeOperation = "source-over";
+        // sao băng thỉnh thoảng vụt qua
+        if (!still && now > nextComet) { comet = { x: rand(W * 0.1, W * 0.7), y: rand(60, H * 0.3), born: now }; nextComet = now + rand(9000, 18000); }
+        const age = comet ? (now - comet.born) / 900 : 1;
+        if (age < 1) {
+          const x = comet.x + age * 320, y = comet.y + age * 140;
+          const tail = g.createLinearGradient(x - 120, y - 52, x, y);
+          tail.addColorStop(0, "rgba(246, 190, 215, 0)"); tail.addColorStop(1, `rgba(255, 255, 255, ${Math.sin(Math.PI * age)})`);
+          g.strokeStyle = tail; g.lineWidth = 2; g.lineCap = "round";
+          g.beginPath(); g.moveTo(x - 120, y - 52); g.lineTo(x, y); g.stroke();
+        }
+      }
+      function loop(now) {
+        if (theme !== "arctic") { running = false; return; } // chế độ khác thì nghỉ, đỡ tốn pin
+        if (now - last > 40) { last = now; draw(now); }       // khoảng 25 khung mỗi giây là đủ mượt
+        requestAnimationFrame(loop);
+      }
+      function start() {
+        if (theme !== "arctic") return;
+        if (!W) resize();
+        draw(performance.now()); // vẽ ngay để hiệu ứng loang màu thấy được trời
+        if (!still && !running) { running = true; requestAnimationFrame(loop); }
+      }
+      addEventListener("themechange", start);
+      addEventListener("resize", () => { W = 0; start(); });
+      nextComet = performance.now() + 2500;
+      start();
+    })();
+
+    // ===== Tuyết: đọng trên nóc hàng thẻ và dưới đáy, bốc, vo, ném, xếp thành người tuyết =====
+    const SNOW_COUNT = 90;   // số hạt đang rơi (0 = tắt hẳn tuyết)
+    const TWIG = "#4a4f63";  // màu cành cây làm tay
+    const BALL_MAX = 32;     // bán kính cục tuyết to nhất (px)
+    const COVER_TIME = 45;   // để yên bao nhiêu giây thì tuyết phủ kín người tuyết
+    const WAVE_TIME = 1.8;   // một lần vẫy tay dài mấy giây
+    const MAX_STACK = 5;     // chồng tối đa mấy cục
+    const GRAVITY = 1300;    // lực rơi
+    const BREAK_SPEED = 720; // rơi nhanh hơn mức này thì vỡ (tương đương rơi cao khoảng 200px)
+    const GAP = 0.72;        // hai cục chồng lên nhau lún vào nhau bao nhiêu (càng nhỏ càng lún)
+    (function () {
+      if (!SNOW_COUNT || matchMedia("(prefers-reduced-motion: reduce)").matches) { fxBtn.hidden = true; setFx(false); return; }
+      const canvas = document.getElementById("snow");
+      const ctx = canvas.getContext("2d");
+      const rand = (a, b) => a + Math.random() * (b - a);
+      const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+      const COL = 6;
+      // Mỗi thẻ font có một lớp tuyết riêng, thêm một lớp ở đáy màn hình
+      const makeShelf = (card) => ({ x: 0, y: 0, w: 0, pile: [], card, seed: rand(0, 60) });
+      const floor = makeShelf(false);
+      const cardSnow = new Map(); // nhớ theo tên tệp để vẽ lại thẻ không mất tuyết
+      let shelves = [floor], top = makeShelf(true);
+      let W, H, balls = [], bits = [], held = null, mouse = null, started = false, last = performance.now();
+
+      function resize() {
+        const dpr = window.devicePixelRatio || 1;
+        W = document.documentElement.clientWidth; H = window.innerHeight;
+        canvas.width = W * dpr; canvas.height = H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      addEventListener("resize", resize);
+      resize();
+
+      // Độ dày tối đa tại mỗi cột (mặt gợn nhẹ). Lúc mới mở gần như chưa có tuyết, rơi lâu mới đầy
+      const cap = (sh, i) => {
+        const k = i + sh.seed;
+        return sh.card ? 13 + Math.sin(k / 5.3) * 3.5 + Math.sin(k / 2.1 + 1) * 2
+                       // đáy màn hình: đọng lâu thì dâng tới khoảng nửa màn hình
+                       : H * 0.5 * (1 + Math.sin(k / 37) * 0.1 + Math.sin(k / 11 + 2) * 0.05);
+      };
+      function fit(sh, x, y, w) {
+        Object.assign(sh, { x, y, w });
+        const n = Math.ceil(w / COL) + 1;
+        if (w && sh.pile.length !== n) sh.pile = Array.from({ length: n }, (_, i) => sh.pile[i] ?? 0);
+      }
+      function measure() {
+        const cards = [...postGrid.querySelectorAll(".post-card")].map((card) => {
+          const key = card.querySelector(".dl-btn").dataset.filename;
+          if (!cardSnow.has(key)) cardSnow.set(key, makeShelf(true));
+          const sh = cardSnow.get(key), r = card.getBoundingClientRect();
+          fit(sh, r.left, r.top + scrollY, r.width);
+          return sh;
+        });
+        cardSnow.forEach((sh) => { if (!cards.includes(sh)) sh.w = 0; }); // thẻ bị lọc đi thì tuyết trên nó rơi xuống
+        top = cards[Math.min(cards.length, Math.max(1, Math.round((W - 40) / 300))) - 1] || top;
+        fit(floor, 0, scrollY + H, W);
+        shelves = [...cards, floor];
+      }
+      const onShelf = (sh, x) => sh.w > 0 && x >= sh.x && x <= sh.x + sh.w;
+      const col = (sh, x) => clamp(Math.round((x - sh.x) / COL), 0, sh.pile.length - 1);
+      const snowTop = (sh, x) => sh.y - (sh.pile[col(sh, x)] || 0);
+      function scoop(sh, x, radius, depth) {
+        let got = 0;
+        for (let i = col(sh, x - radius); i <= col(sh, x + radius); i++) {
+          const t = Math.min(sh.pile[i] || 0, depth); sh.pile[i] -= t; got += t;
+        }
+        return got;
+      }
+      function add(sh, x, amount) {
+        const i = col(sh, x);
+        [0.2, 0.6, 0.2].forEach((k, d) => {
+          const j = i + d - 1;
+          if (j >= 0 && j < sh.pile.length) sh.pile[j] = Math.min(sh.card ? 36 : H * 0.58, sh.pile[j] + amount * k);
+        });
+      }
+      // Chỗ tâm cục tuyết khi nằm trên lớp tuyết: lún vào một phần
+      const seat = (sh, x, r) => Math.min(snowTop(sh, x) + Math.min(5, r * 0.25), sh.y) - r;
+      function crumble(x, y, r, vx, vy) {
+        for (let i = 0; i < r * 1.4 && bits.length < 400; i++)
+          bits.push({ x: x + rand(-r, r) / 2, y: y + rand(-r, r) / 2, r: rand(1.2, 3.8), vx: vx + rand(-190, 190), vy: vy + rand(-220, 60), life: rand(1.2, 2.2) });
+      }
+      const newBall = (x, y, r) => ({ x, y, r, vx: 0, vy: 0, squash: 0, sv: 0, seed: rand(0, 6.3), bumped: 0, cover: 0, twig: [0, 0], greeted: 0, wave: 0, waved: false, lift: 0, shakeArm: 0, gx: 0, gy: 0, nose: 1,
+        lumps: Array.from({ length: 11 }, () => rand(0.94, 1.06)), ox: 0, oy: 0, deco: 0, thrown: false, rest: false, on: null, shelf: null });
+
+      // Người tuyết dựng sẵn
+      function build() {
+        const x = top.x + top.w * 0.62;
+        let below = null;
+        [21, 15, 11].forEach((r) => {
+          const b = newBall(x, below ? below.y - (below.r + r) * GAP : seat(top, x, r), r);
+          b.on = below; b.rest = true; b.shelf = top; b.deco = below ? 1 : 0;
+          balls.push(b); below = b;
+        });
+      }
+
+      const ballAt = (x, y) => [...balls].reverse().find((b) => Math.hypot(b.x - x, b.y - y) <= b.r + 3);
+      const pileAt = (x, y) => [floor, ...shelves].find((sh) => onShelf(sh, x) && y <= sh.y + 8 && y >= snowTop(sh, x) - 8 && sh.pile[col(sh, x)] > 2.5);
+      // Lớp tuyết được vẽ đè lên thẻ font: chỗ nào tuyết đang che thì chơi được, chỗ ảnh và nút còn lộ ra thì bấm như thường
+      const onTop = (target) => viewer.open || target.closest("input, dialog, header, .scroll-top-btn"); // những thứ nằm trên tuyết
+      const canGrab = (x, y, target) => {
+        if (!fxOn || onTop(target)) return false;
+        if (ballAt(x, y)) return true;
+        const sh = pileAt(x, y);
+        return sh && (!target.closest("button, a") || y >= snowTop(sh, x));
+      };
+      const deepTouch = (x, y) => { const sh = !ballAt(x, y) && pileAt(x, y); return sh && y - snowTop(sh, x) > 36; };
+      const cursor = (c) => { document.documentElement.style.cursor = c; };
+
+      let press = null; // đang giữ chuột: chờ xem định làm gì, rồi "carry" (cầm cục) hoặc "dig" (phá)
+      const stacked = (b) => b.on || balls.some((o) => o.on === b);
+      // Đống tuyết để lại sau khi một cục vỡ
+      function heap(sh, x, r) {
+        const reach = r * 1.6;
+        for (let i = col(sh, x - reach); i <= col(sh, x + reach); i++) {
+          const d = Math.abs(sh.x + i * COL - x) / reach;
+          if (d < 1) sh.pile[i] = Math.min(sh.card ? 36 : H * 0.58, sh.pile[i] + r * 0.8 * (1 + Math.cos(d * Math.PI)) / 2 * rand(0.75, 1.15));
+        }
+      }
+      function destroy(b) {
+        let base = b;
+        while (base.on) base = base.on;
+        const sh = base.shelf || shelves.find((h) => onShelf(h, b.x) && h.y >= b.y) || floor;
+        crumble(b.x, b.y, b.r, rand(-60, 60), -90);
+        heap(sh, b.x, b.r);
+        balls = balls.filter((o) => o !== b);
+      }
+      let lastBreak = 0;
+      function digAt(x, y) {
+        const b = ballAt(x, y);
+        if (b && b !== held) {
+          if (performance.now() - lastBreak > 110) { lastBreak = performance.now(); destroy(b); }
+          return;
+        }
+        const sh = [floor, ...shelves].find((h) => onShelf(h, x) && y <= h.y + 14 && y >= snowTop(h, x) - 10);
+        if (!sh) return;
+        const got = scoop(sh, x, 11, 7);
+        add(sh, x - 24, got * 0.18); add(sh, x + 24, got * 0.18); // tuyết gạt sang hai bên
+        for (let i = 0; i < got / 7 && bits.length < 400; i++)
+          bits.push({ x: x + rand(-9, 9), y: snowTop(sh, x) - 3, r: rand(1.2, 3.2), vx: rand(-130, 130), vy: -rand(60, 240), life: rand(0.6, 1.4) });
+      }
+      function pickUp(b) {
+        shake(b);
+        held = b;
+        Object.assign(b, { tx: b.x, ty: b.y, rest: false, thrown: false, on: null, ox: 0, oy: 0, sv: -1.6 });
+        balls = balls.filter((o) => o !== b).concat(b);
+      }
+      // Bấm vào tuyết thì không được "lọt" xuống mở ảnh hay tải font đang bị che
+      let pressedSnow = false;
+      addEventListener("click", (e) => { if (pressedSnow && e.detail) { e.preventDefault(); e.stopPropagation(); } pressedSnow = false; }, true);
+      addEventListener("pointerdown", (e) => {
+        pressedSnow = false;
+        const x = e.clientX, y = e.clientY + scrollY;
+        if (e.button !== 0 || !canGrab(x, y, e.target) || (e.pointerType === "touch" && deepTouch(x, y))) return;
+        e.preventDefault();
+        pressedSnow = true;
+        const b = ballAt(x, y);
+        press = { x, y, lx: x, ly: y, ball: b, sh: !b && pileAt(x, y), mode: "wait" };
+        if (b && stacked(b)) { press.mode = "dig"; digAt(x, y); }
+        mouse = { x, y, t: performance.now(), vx: 0, vy: 0 };
+        document.body.style.userSelect = "none";
+        cursor("grabbing");
+      });
+      addEventListener("touchstart", (e) => {
+        const t = e.touches[0];
+        if (canGrab(t.clientX, t.clientY + scrollY, e.target) && !deepTouch(t.clientX, t.clientY + scrollY)) e.preventDefault();
+      }, { passive: false });
+
+      addEventListener("pointermove", (e) => {
+        const now = performance.now(), x = e.clientX, y = e.clientY + scrollY;
+        const dt = mouse ? Math.max(16, now - mouse.t) / 1000 : 1;
+        const moved = mouse ? Math.hypot(x - mouse.x, y - mouse.y) : 0;
+        mouse = { x, y, t: now, vx: mouse ? (x - mouse.x) / dt : 0, vy: mouse ? (y - mouse.y) / dt : 0 };
+        if (!press) {
+          cursor(canGrab(x, y, e.target) ? "grab" : "");
+          if (e.pointerType === "mouse" && !e.buttons) hover(x, y, moved, e.target);
+          return;
+        }
+        if (press.mode === "wait") { // nhích đủ xa mới tính, bấm một cái không làm cục tuyết nhảy lên
+          const dx = x - press.x, dy = y - press.y;
+          if (Math.hypot(dx, dy) < 6) return;
+          if (press.ball && balls.includes(press.ball)) { press.mode = "carry"; pickUp(press.ball); }
+          else if (press.sh && dy < -Math.abs(dx) * 0.8) { // kéo lên: moi một cục ra khỏi lớp tuyết
+            press.mode = "carry";
+            scoop(press.sh, press.x, 16, 6);
+            const b = newBall(press.x, press.y, 10);
+            balls.push(b); pickUp(b);
+          } else press.mode = "dig"; // kéo ngang: cào phá
+        }
+        if (press.mode === "dig") { // phá dọc theo cả đoạn chuột vừa đi
+          const steps = Math.ceil(Math.hypot(x - press.lx, y - press.ly) / 8);
+          for (let i = 1; i <= steps; i++) digAt(press.lx + (x - press.lx) * i / steps, press.ly + (y - press.ly) * i / steps);
+        } else if (held) { held.tx = x; held.ty = y; }
+        press.lx = x; press.ly = y;
+      });
+
+      // Rê qua người tuyết thì nó vẫy chào lại
+      function greet(b) {
+        let head = b;
+        for (let o; (o = balls.find((k) => k.on === head)); ) head = o;
+        if (head.deco > 0.9 && !head.wave && performance.now() - head.greeted > 3000) { head.greeted = performance.now(); head.wave = WAVE_TIME; }
+      }
+      // Rê chuột (không bấm): quét nhanh = phá tuyết, di ngang chậm = vo thành cục
+      let travel = 0;
+      function hover(x, y, moved, target) {
+        if (!fxOn || onTop(target)) return;
+        const touched = ballAt(x, y);
+        if (touched) {
+          jiggle(touched, clamp(Math.hypot(mouse.vx, mouse.vy) / 900, 0.15, 0.7));
+          greet(touched);
+          if (!stacked(touched) && touched.rest) touched.vx = clamp(mouse.vx * 0.12, -120, 120);
+        }
+        const sh = [floor, ...shelves].find((h) => onShelf(h, x) && y <= Math.min(h.y + 8, snowTop(h, x) + 22) && y >= snowTop(h, x) - 14); // chỉ ở mặt tuyết
+        const vx = mouse.vx, vy = mouse.vy, speed = Math.hypot(vx, vy);
+        if (speed > 650) { // phá
+          travel = 0;
+          if (!sh) return;
+          const got = scoop(sh, x, 14, 6);
+          for (let i = 0; i < got / 4 && bits.length < 400; i++)
+            bits.push({ x: x + rand(-10, 10), y: snowTop(sh, x) - 3, r: rand(1.2, 3), vx: vx * 0.2 + rand(-80, 80), vy: -rand(90, 260), life: rand(0.8, 1.6) });
+          return;
+        }
+        if (!sh || speed < 30 || Math.abs(vx) < Math.abs(vy) * 1.5) return; // chỉ tính khi đi ngang
+        // Cục đang nằm một mình trên đất thì lăn theo chuột
+        let b = balls.find((o) => o.rest && !o.on && o.shelf === sh && Math.abs(o.x - x) < o.r + 8 && !balls.some((t) => t.on === o));
+        if (b) {
+          b.x = clamp(x + Math.sign(vx) * b.r * 0.6, b.r, W - b.r);
+          if (b.r < BALL_MAX && scoop(sh, b.x, b.r * 0.7, moved * 0.12) > 0) b.r = Math.min(BALL_MAX, b.r + moved * 0.07);
+          return;
+        }
+        travel += moved;
+        if (travel > 70 && sh.pile[col(sh, x)] > 2.5) {
+          travel = 0;
+          scoop(sh, x, 14, 5);
+          b = newBall(x + Math.sign(vx) * 8, 0, 8);
+          Object.assign(b, { rest: true, shelf: sh, y: seat(sh, x, 8) });
+          balls.push(b);
+          while (balls.length > 14) balls.shift();
+        }
+      }
+
+      // Bấm đúp: phá cục tuyết (hoặc bới tung chỗ tuyết đó)
+      addEventListener("dblclick", (e) => {
+        const x = e.clientX, y = e.clientY + scrollY;
+        if (!canGrab(x, y, e.target)) return;
+        const b = ballAt(x, y), sh = !b && pileAt(x, y);
+        if (b) destroy(b);
+        else if (sh) { const got = scoop(sh, x, 28, 30); crumble(x, snowTop(sh, x) - 6, clamp(got / 6, 8, 30), 0, -120); }
+        else return;
+        getSelection().removeAllRanges();
+      });
+
+      function release() {
+        if (press && press.mode === "wait") { // chỉ bấm, không kéo
+          if (press.ball) jiggle(press.ball, 0.6); else digAt(press.x, press.y);
+        }
+        press = null;
+        document.body.style.userSelect = ""; cursor("");
+        if (!held) return;
+        const still = performance.now() - mouse.t > 90;
+        held.vx = still ? 0 : clamp(mouse.vx, -1600, 1600);
+        held.vy = still ? 0 : clamp(mouse.vy, -1600, 1600);
+        held.thrown = Math.hypot(held.vx, held.vy) > 420; // vung nhanh = ném, thả nhẹ = đặt xuống
+        if (!held.thrown) held.vx = held.vy = 0;
+        held = null;
+        while (balls.length > 14) balls.shift();
+      }
+      addEventListener("pointerup", release);
+      addEventListener("pointercancel", release);
+      addEventListener("blur", release);
+
+      // Mặt đất cứng: chặn mọi cục tuyết (đang cầm, đang bay hay đang nằm)
+      function solid(b, oldBottom) {
+        b.x = clamp(b.x, b.r, W - b.r);
+        b.y = Math.min(b.y, scrollY + H - b.r);
+        shelves.forEach((sh) => {
+          if (sh.card && onShelf(sh, b.x) && oldBottom <= sh.y + 1) b.y = Math.min(b.y, sh.y - b.r);
+        });
+      }
+
+      // Vị trí để vẽ: cộng thêm độ trượt và độ lún của các cục bên dưới
+      const sink = (b) => b ? b.squash * b.r * 1.3 + sink(b.on) : 0;
+      const pos = (b) => ({ x: b.x + b.ox, y: b.y + b.oy + (b.rest ? sink(b.on) : 0) });
+
+      // Đáp xuống: trượt dần vào chỗ, nhún đàn hồi, truyền rung xuống dưới và tung chút bụi tuyết
+      function settle(b, to, speed) {
+        const power = clamp(speed / 420, 0.25, 1);
+        b.ox = b.x - to.x; b.oy = b.y - to.y;
+        Object.assign(b, to, { rest: true, vx: 0, vy: 0, sv: power * 3.2 });
+        for (let o = b.on, k = 0.55; o; o = o.on, k *= 0.6) o.sv += power * 3.2 * k;
+        for (let i = 0; i < 4 + power * 8 && bits.length < 400; i++) {
+          const side = i % 2 ? 1 : -1;
+          bits.push({ x: b.x + side * b.r * rand(0.3, 0.8), y: b.y + b.r * 0.8, r: rand(0.8, 2), vx: side * rand(30, 120) * power, vy: -rand(20, 130) * power, life: rand(0.25, 0.55) });
+        }
+      }
+      // Lò xo cho độ nhún và độ trượt
+      function wobble(b, dt) {
+        b.sv += (-420 * b.squash - 13 * b.sv) * dt;
+        b.squash = clamp(b.squash + b.sv * dt, -0.2, 0.26);
+        const k = Math.exp(-dt * 14);
+        b.ox *= k; b.oy *= k;
+        const isHead = b.rest && b.on && !balls.some((o) => o.on === b);
+        [0, 1].forEach((side) => {
+          const waving = b.lift > 0.08;
+          if (waving && b.twig[side] > 0.3 && Math.random() < dt * 14 && bits.length < 400 && b.on) // rũ tuyết khi vẫy
+            bits.push({ x: b.on.x + b.on.r * rand(1, 1.6), y: b.on.y - rand(0, b.on.r * 0.6), r: rand(0.8, 1.7), vx: rand(-20, 40), vy: rand(-30, 20), life: rand(0.4, 0.8) });
+          b.twig[side] = isHead && !waving ? Math.min(1, b.twig[side] + dt / 20) : Math.max(0, b.twig[side] - dt * (waving ? 1.2 : 5));
+        });
+        if (b.rest && b !== held) b.cover = Math.min(1, b.cover + dt * (1 + 4 * storm) / COVER_TIME);
+        // người tuyết vừa đắp xong thì vẫy tay chào
+        if (!isHead) b.waved = false, b.wave = 0;
+        else if (!b.waved && b.deco > 0.75) b.waved = true, b.wave = WAVE_TIME;
+        b.wave = Math.max(0, b.wave - dt);
+        const follow = (speed) => 1 - Math.exp(-dt * speed);
+        const tx = mouse ? clamp((mouse.x - b.x) / 260, -1, 1) : Math.sin(performance.now() / 2600 + b.seed) * 0.8;
+        const ty = mouse ? clamp((mouse.y - b.y) / 260, -1, 1) : 0;
+        b.gx += (tx - b.gx) * follow(3.2); b.gy += (ty - b.gy) * follow(3.2);
+        if (Math.abs(b.gx) > 0.12) b.nose += (Math.sign(b.gx) - b.nose) * follow(4); // mũi xoay qua từ từ
+        const age = b.wave > 0 ? WAVE_TIME - b.wave : -1;
+        const ease = (u) => { u = clamp(u, 0, 1); return u * u * u * (u * (u * 6 - 15) + 10); };
+        let lift = 0, swing = 0;
+        if (age >= 0) {
+          const envelope = ease(age / 0.18) * (1 - ease((age - 1.35) / 0.45));
+          lift = envelope * 0.5;
+          swing = Math.sin(age * 17) * 0.45 * envelope;
+        }
+        b.lift += (lift - b.lift) * follow(30);
+        b.shakeArm += (swing - b.shakeArm) * follow(40);
+        b.deco = isHead ? Math.min(1, b.deco + dt * 0.9) : Math.max(0, b.deco - dt * 5);
+      }
+
+      function carry(b, dt) {
+        const k = 1 - Math.exp(-dt * (34 - b.r * 0.6));
+        const oldBottom = b.y + b.r, oldX = b.x;
+        b.x += (b.tx - b.x) * k; b.y += (b.ty - b.y) * k;
+        solid(b, oldBottom);
+        const moved = Math.abs(b.x - oldX);
+        shelves.forEach((sh) => { // lăn trên lớp tuyết thì to dần
+          if (b.r < BALL_MAX && onShelf(sh, b.x) && b.y + b.r > snowTop(sh, b.x) - 2 && b.y < sh.y)
+            if (scoop(sh, b.x, b.r * 0.7, moved * 0.1) > 0) b.r = Math.min(BALL_MAX, b.r + moved * 0.05);
+        });
+        solid(b, oldBottom);
+      }
+      const gapOf = (a, b) => (a.r + b.r) * GAP;
+      // Đứng vững được khi: không to hơn cục dưới quá nhiều và không lệch tâm quá
+      const stable = (b, o) => b.r <= o.r * 1.15 && Math.abs(b.x - o.x) <= o.r * 0.45;
+      const onTopOf = (o, x, d) => o.y - Math.sqrt(Math.max(0, d * d - (x - o.x) ** 2));
+
+      function shake(b) { // rũ lớp tuyết đang phủ
+        for (let i = 0; i < b.cover * 16 && bits.length < 400; i++)
+          bits.push({ x: b.x + rand(-b.r, b.r), y: b.y - b.r * rand(0.6, 1.1), r: rand(1, 2.6), vx: rand(-70, 70), vy: rand(-60, 30), life: rand(0.4, 0.9) });
+        b.cover = 0;
+        b.twig = [0, 0];
+      }
+      // Tuyết bám trên cành: vài cục nhỏ dính nhau ở mặt trên
+      function twigSnow(from, to, amount) {
+        if (amount < 0.05) return;
+        const len = to - from, h = 3.6 * amount, at = (u) => from + len * u;
+        const strip = new Path2D(); // một dải liền, gồ lên ở gốc cành
+        strip.moveTo(at(0.04), -0.3);
+        strip.bezierCurveTo(at(0.08), -h * 1.25, at(0.3), -h * 1.2, at(0.45), -h * 0.55);
+        strip.bezierCurveTo(at(0.6), -h * 0.25, at(0.7), -h * 1.0, at(0.88), -h * 0.6);
+        strip.quadraticCurveTo(at(1), -h * 0.2, at(0.95), -0.2);
+        strip.quadraticCurveTo(at(0.5), 0.7, at(0.04), -0.3);
+        ctx.strokeStyle = "rgba(120,140,185,0.4)"; ctx.lineWidth = 0.7; ctx.stroke(strip);
+        ctx.fillStyle = darkMode ? "#ffffff" : "#e8eefb"; ctx.fill(strip);
+      }
+      function jiggle(b, power) {
+        if (performance.now() - b.bumped < 220) return;
+        b.bumped = performance.now();
+        let base = b;
+        while (base.on) base = base.on;
+        balls.forEach((o) => { let k = o; while (k.on) k = k.on; if (k === base) shake(o); });
+        b.sv += power * 2.2;
+        for (let i = 0; i < 3 + power * 5 && bits.length < 400; i++)
+          bits.push({ x: b.x + rand(-b.r, b.r), y: b.y - b.r * rand(0.2, 0.9), r: rand(0.8, 1.8), vx: rand(-40, 40), vy: -rand(10, 70), life: rand(0.25, 0.5) });
+      }
+      function bumpNeighbours() {
+        const loose = balls.filter((b) => b.rest && !b.on && b !== held);
+        loose.forEach((a, i) => loose.slice(i + 1).forEach((b) => {
+          if (a.shelf !== b.shelf) return;
+          const d = b.x - a.x, min = (a.r + b.r) * 0.82;
+          if (Math.abs(d) >= min) return;
+          const side = Math.sign(d) || 1, push = (min - Math.abs(d)) / 2;
+          a.x = clamp(a.x - side * push, a.r, W - a.r); b.x = clamp(b.x + side * push, b.r, W - b.r);
+          const va = a.vx, vb = b.vx;
+          if (Math.abs(va - vb) > 15) { // truyền đà cho nhau
+            a.vx = va * 0.25 + vb * 0.6; b.vx = vb * 0.25 + va * 0.6;
+            jiggle(a, 0.6); jiggle(b, 0.6);
+          }
+        }));
+      }
+
+      // Không cho hai cục tuyết chui vào nhau
+      const level = (b) => b ? 1 + level(b.on) : 0; // cục này ở tầng mấy
+      const baseOf = (b) => { while (b.on) b = b.on; return b; };
+      function separate() {
+        const still = balls.filter((b) => b !== held && !b.thrown);
+        for (let i = 0; i < still.length; i++) for (let j = i + 1; j < still.length; j++) {
+          const a = still[i], b = still[j];
+          if (a.on === b || b.on === a) continue;
+          const min = gapOf(a, b), d = Math.hypot(b.x - a.x, b.y - a.y);
+          if (d >= min * 0.95) continue;
+          const up = a.y < b.y ? a : b, low = up === a ? b : a;
+          const side = Math.sign(up.x - low.x) || 1;
+          if (up.y < low.y - min * 0.3) { // cục ở trên: bật ra theo mặt cong rồi lăn xuống
+            const nx = d ? (up.x - low.x) / d : side, ny = d ? (up.y - low.y) / d : 0;
+            up.rest = false; up.on = null;
+            up.x = clamp(low.x + nx * min, up.r, W - up.r); up.y = low.y + ny * min;
+            up.vx += side * 25; up.vy = Math.min(up.vy, 0);
+          } else { // nằm ngang nhau: đẩy cả chồng sang hai bên
+            const p = baseOf(a), q = baseOf(b);
+            if (p === q) { up.rest = false; up.on = null; up.x = clamp(up.x + side * (min - d), up.r, W - up.r); continue; }
+            const dir = Math.sign(q.x - p.x) || 1, push = (min - Math.abs(b.x - a.x)) / 2;
+            if (push <= 0) continue;
+            const move = (base, by) => balls.forEach((o) => { if (o !== held && baseOf(o) === base) o.x = clamp(o.x + by, o.r, W - o.r); });
+            move(p, -dir * push); move(q, dir * push);
+          }
+        }
+      }
+
+      // Bão tuyết: thỉnh thoảng kéo đến, mạnh dần rồi tan
+      let storm = 0, stormAt = 0, stormLength = 0, nextStorm = Infinity, stormWind = 1;
+      function weather(now) {
+        if (now > nextStorm) {
+          stormAt = now; stormLength = rand(12000, 22000); stormWind = Math.random() < 0.5 ? -1 : 1;
+          nextStorm = now + stormLength + rand(45000, 110000);
+        }
+        const t = now - stormAt;
+        storm = stormAt && t < stormLength ? clamp(Math.min(t, stormLength - t) / 3000, 0, 1) : 0;
+        const opened = (now - fxOnAt) / 2400; // vừa bật: một làn gió nhẹ đưa tuyết tới
+        if (opened >= 0 && opened < 1) storm = Math.max(storm, 0.55 * Math.sin(Math.PI * opened));
+        if (!fxOn) storm = 1;
+      }
+      // Tắt tuyết: cơn gió quét từ một bên sang, cuốn theo tuyết và người tuyết
+      function blowAway(dt, since) {
+        const swept = (x) => since * 1.7 > (stormWind > 0 ? x / W : 1 - x / W);
+        shelves.forEach((sh) => sh.pile.forEach((h, i) => {
+          const x = sh.x + i * COL;
+          if (!sh.w || h < 0.5 || !swept(x)) return;
+          sh.pile[i] = h * Math.exp(-dt * 4.5);
+          if (Math.random() < dt * 28) puffUp(x, sh.y - h * Math.random() * 0.4, 1);
+        }));
+        balls.forEach((b) => {
+          if (!swept(b.x)) return;
+          const high = level(b); // cục càng cao bay càng nhanh nên chồng tuyết nghiêng đi trước
+          b.vx += stormWind * (900 + 600 * high) * dt;
+          b.x += b.vx * dt; b.y -= (20 + 50 * high) * dt;
+          b.r *= Math.exp(-dt * 1.5);
+          if (Math.random() < dt * 60) puffUp(b.x + rand(-b.r, b.r), b.y + rand(-b.r, b.r), 1);
+        });
+      }
+      // ===== Gió cuốn tuyết: phẳng, gọn — vài nét gió cuộn và bông tuyết tròn lượn theo sóng =====
+      const dot2 = (x, y, r, alpha) => {
+        ctx.fillStyle = `rgba(${darkMode ? "240, 245, 255" : "132, 168, 222"}, ${alpha})`;
+        ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill();
+      };
+      const wave = (x, y, t) => Math.sin(x * stormWind / 170 - t * 2.2 + y / 220); // các hạt gần nhau cùng nhấp nhô
+      let gusts, ribbons = [], nextRibbon = 0, drift = [];
+      // một nét gió: đường lượn mềm, thỉnh thoảng cuộn một vòng
+      function newRibbon(t) {
+        const len = rand(260, 480), loop = Math.random() < 0.65, at = rand(0.4, 0.55), turn = len * 0.085;
+        const amp = rand(10, 24), phase = rand(0, 6.3);
+        const points = Array.from({ length: 121 }, (_, i) => {
+          const u = i / 120, a = loop ? clamp((u - at) / 0.28, 0, 1) * 6.2832 : 0;
+          return [(u * len + Math.sin(a) * turn) * stormWind, Math.sin(u * 5 + phase) * amp - (1 - Math.cos(a)) * turn];
+        });
+        return { points, born: t, life: rand(2, 3), width: rand(2.8, 4.2),
+          x: (stormWind > 0 ? rand(-0.15, 0.7) : rand(0.3, 1.15)) * W, y: rand(120, H * 0.85) };
+      }
+      function blowSnow(dt, t, blow) {
+        gusts ||= Array.from({ length: Math.round(clamp(W * H / 5500, 70, 220)) }, (_, i) => ({ x: rand(0, W), y: rand(0, H), z: i % 6 < 3 ? 0 : i % 6 < 5 ? 1 : 2 }));
+        for (let i = 0; i < gusts.length * storm; i++) { // ba lớp xa - vừa - gần
+          const f = gusts[i];
+          f.x += blow * (0.4 + f.z * 0.3) * dt; f.y += (34 + f.z * 22 + wave(f.x, f.y, t) * 55) * dt;
+          if (f.x > W + 6) { f.x = -6; f.y = rand(0, H); } else if (f.x < -6) { f.x = W + 6; f.y = rand(0, H); }
+          if (f.y > H + 6) f.y = -6; else if (f.y < -6) f.y = H + 6;
+          dot2(f.x, f.y, [1.1, 1.9, 3][f.z], [0.45, 0.7, 0.95][f.z]);
+        }
+        if (t > nextRibbon && storm > 0.2) {
+          ribbons.push(newRibbon(t));
+          nextRibbon = t + rand(0.45, 1.1);
+        }
+        ribbons = ribbons.filter((r) => {
+          const age = (t - r.born) / r.life;
+          if (age >= 1) return false;
+          const head = age * 1.45, from = Math.max(0, Math.ceil((head - 0.45) * 120)), to = Math.min(120, Math.floor(head * 120));
+          if (to - from < 2) return true;
+          const slide = (t - r.born) * 45 * Math.sign(r.points[120][0]);
+          const left = [], right = [];
+          for (let i = from; i <= to; i++) {
+            const [px, py] = r.points[i], [ax, ay] = r.points[Math.max(0, i - 1)], [bx, by] = r.points[Math.min(120, i + 1)];
+            const d = Math.hypot(bx - ax, by - ay) || 1;
+            const half = r.width / 2 * Math.sin(Math.PI * clamp((i / 120 - head + 0.45) / 0.45, 0, 1)); // thon hai đầu
+            const x = r.x + px + slide, y = r.y + py;
+            left.push([x - (by - ay) / d * half, y + (bx - ax) / d * half]);
+            right.push([x + (by - ay) / d * half, y - (bx - ax) / d * half]);
+          }
+          const alpha = Math.min(1, storm * 1.6) * Math.min(1, (1 - age) * 3);
+          ctx.fillStyle = darkMode ? `rgba(230, 238, 255, ${0.8 * alpha})` : `rgba(128, 166, 226, ${0.7 * alpha})`;
+          ctx.beginPath();
+          [...left, ...right.reverse()].forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+          ctx.fill();
+          if (head < 1) { // hai bông tuyết được nét gió đưa đi
+            const [px, py] = r.points[to];
+            dot2(r.x + px + slide + 6 * Math.sin(t * 7), r.y + py - 8, 2.2, 0.9 * alpha);
+            dot2(r.x + px + slide - 12 * stormWind, r.y + py + 9, 1.4, 0.7 * alpha);
+          }
+          return true;
+        });
+      }
+      // Tuyết bị gió bốc lên khỏi mặt đống
+      function puffUp(x, y, strength) {
+        if (drift.length < 900) drift.push({ x, y, vx: stormWind * rand(40, 140) * strength, vy: -rand(20, 100) * strength, r: rand(0.9, 2.3), age: 0, life: rand(0.5, 1.2) });
+      }
+      function drawDrift(dt, t, blow) {
+        if (storm && fxOn) shelves.forEach((sh) => { // đang bão: tuyết bay là là khỏi mặt đống
+          if (!sh.w) return;
+          for (let n = Math.random() + sh.w * storm * dt * 0.1; n >= 1; n--) {
+            const x = sh.x + rand(0, sh.w), h = sh.pile[col(sh, x)];
+            if (h > 2) puffUp(x, sh.y - h, 0.5);
+          }
+        });
+        drift = drift.filter((d) => {
+          d.age += dt;
+          const ease = Math.min(1, dt * 3);
+          d.vx += ((blow || stormWind * 300) - d.vx) * ease;
+          d.vy += (wave(d.x, d.y - scrollY, t) * 60 - d.vy) * ease;
+          d.x += d.vx * dt; d.y += d.vy * dt;
+          const left = 1 - d.age / d.life;
+          if (left <= 0) return false;
+          dot2(d.x, d.y - scrollY, d.r * (0.5 + left * 0.5), Math.min(1, left * 1.8) * 0.85);
+          return true;
+        });
+      }
+      function step(dt) {
+        bumpNeighbours();
+        const dead = new Set();
+        const shatter = (b) => {
+          crumble(b.x, b.y, b.r, b.vx * 0.15, -70); dead.add(b);
+        };
+        balls.forEach((b) => {
+          if (dead.has(b)) return;
+          if (b === held) return carry(b, dt);
+          if (b.rest) {
+            if (b.on) {
+              if (!balls.includes(b.on) || dead.has(b.on) || b.on === held || !b.on.rest || !stable(b, b.on)) b.rest = false, b.on = null;
+              else b.y = onTopOf(b.on, b.x, gapOf(b, b.on));
+            } else if (b.shelf && onShelf(b.shelf, b.x)) {
+              if (Math.abs(b.vx) > 2) { // còn đà thì lăn thêm một chút rồi dừng
+                b.x = clamp(b.x + b.vx * dt, b.r, W - b.r);
+                b.vx *= Math.exp(-dt * 4);
+              }
+              if (b.shelf.card && snowTop(floor, b.x) < b.y) b.shelf = floor;
+              b.y = seat(b.shelf, b.x, b.r);
+            } else b.rest = false;
+            return;
+          }
+          const before = b.y + b.r;
+          b.vy += GRAVITY * dt; b.x += b.vx * dt; b.y += b.vy * dt;
+          if (!b.thrown) b.x = clamp(b.x, b.r, W - b.r);
+          const speed = Math.hypot(b.vx, b.vy);
+          const hit = balls.filter((o) => o !== b && o !== held && !dead.has(o) && Math.hypot(o.x - b.x, o.y - b.y) < gapOf(o, b))
+            .sort((m, n) => m.y - n.y)[0];
+          const land = b.vy > 0 && shelves.find((sh) => onShelf(sh, b.x) && before <= sh.y + 12 && b.y >= seat(sh, b.x, b.r));
+          const bottom = b.y + b.r > scrollY + H + 4;
+          if (b.thrown && (hit || land || bottom || b.x < b.r || b.x > W - b.r)) {
+            shatter(b);
+            if (hit) shatter(hit);
+          } else if (hit) {
+            if (speed > BREAK_SPEED) { // rơi từ cao xuống: vỡ, cục to hơn hẳn thì đè nát cục dưới
+              shatter(b);
+              if (b.r > hit.r * 1.3) shatter(hit); else hit.sv += 3;
+            } else if (b.y < hit.y && b.vy >= 0 && stable(b, hit) && level(hit) < MAX_STACK && !balls.some((o) => o.on === hit && o !== b)) {
+              b.on = hit;
+              settle(b, { x: b.x, y: onTopOf(hit, b.x, gapOf(b, hit)) }, b.vy);
+            } else { // không đứng được: trượt theo mặt cong rồi lăn xuống
+              const d = Math.hypot(b.x - hit.x, b.y - hit.y) || 1;
+              const side = Math.sign(b.x - hit.x) || (Math.random() < 0.5 ? -1 : 1);
+              const nx = (b.x - hit.x) / d, ny = (b.y - hit.y) / d, into = b.vx * nx + b.vy * ny;
+              b.x = hit.x + nx * gapOf(b, hit); b.y = hit.y + ny * gapOf(b, hit);
+              if (into < 0) { b.vx -= 1.1 * into * nx; b.vy -= 1.1 * into * ny; }
+              b.vx += side * 500 * dt;
+              hit.sv += 0.08;
+            }
+          } else if (land || bottom) {
+            if (b.vy > 260 && b.vy <= BREAK_SPEED * 0.65) { // nảy lên một chút rồi mới nằm yên
+              const sh = land || floor;
+              b.y = seat(sh, b.x, b.r) - 0.5;
+              b.vy *= -0.22; b.vx *= 0.7; b.sv += 2;
+              crumble(b.x, b.y + b.r, 3, 0, -20);
+            } else if (b.vy > BREAK_SPEED) {
+              if (land) add(land, b.x, b.r * 0.8);
+              shatter(b);
+            } else {
+              const sh = land || floor, roll = b.vx * 0.6;
+              if (b.vy > BREAK_SPEED * 0.65 && b.r > 9) { // sứt mảng
+                crumble(b.x, b.y + b.r * 0.6, b.r * 0.35, 0, -40);
+                b.r *= 0.9;
+              }
+              b.shelf = sh;
+              const got = scoop(sh, b.x, b.r * 0.6, Math.min(6, b.vy / 110));
+              add(sh, b.x - b.r * 1.3, got * 0.45); add(sh, b.x + b.r * 1.3, got * 0.45);
+              settle(b, { x: b.x, y: seat(sh, b.x, b.r) }, b.vy);
+              b.vx = roll;
+            }
+          }
+        });
+        balls = balls.filter((b) => !dead.has(b));
+        separate();
+        balls.forEach((b) => { if (b !== held) b.y = Math.min(b.y, scrollY + H - b.r); });
+      }
+
+      // Đường viền méo như nặn tay, đáy hơi bẹt; lăn đi thì xoay theo
+      function outline(b) {
+        const n = b.lumps.length, turn = b.x / b.r * 0.9;
+        const snowOnTop = b !== held && level(b) < 3 && !balls.some((o) => o.on === b) ? b.cover : 0;
+        const points = b.lumps.map((k, i) => {
+          const a = i / n * Math.PI * 2 + turn, d = b.r * k;
+          const x = Math.cos(a) * d, y = Math.sin(a) * d;
+          // tuyết đọng trên đỉnh làm chính cục tuyết cao lên, không phải một lớp đắp rời
+          const top = Math.max(0, -Math.sin(a)) ** 3 * b.r * 0.13 * snowOnTop;
+          return [x, y > b.r * 0.6 ? b.r * 0.6 + (y - b.r * 0.6) * 0.55 : y - top];
+        });
+        const path = new Path2D();
+        points.forEach(([x, y], i) => {
+          const [nx, ny] = points[(i + 1) % n], [px, py] = points[(i + n - 1) % n];
+          if (!i) path.moveTo((px + x) / 2, (py + y) / 2);
+          path.quadraticCurveTo(x, y, (x + nx) / 2, (y + ny) / 2);
+        });
+        return path;
+      }
+      // Hạt mịn và cách làm mượt mặt tuyết: tham khảo claude-snowroll (© 2026 Soheab, giấy phép MIT)
+      const grain = (() => {
+        const tile = document.createElement("canvas");
+        tile.width = tile.height = 96;
+        const g = tile.getContext("2d");
+        for (let i = 0; i < 700; i++) {
+          g.fillStyle = Math.random() < 0.5 ? "rgba(60,80,120,0.06)" : "rgba(255,255,255,0.6)";
+          g.fillRect(Math.random() * 96, Math.random() * 96, 1, 1);
+        }
+        return ctx.createPattern(tile, "repeat");
+      })();
+      const EDGE = "rgba(70,90,130,0.05)"; // viền rất mờ để thấy tuyết trên nền sáng
+      const soften = (list) => list.map((_, i) => {
+        let sum = 0, n = 0;
+        for (let j = i - 2; j <= i + 2; j++) if (j >= 0 && j < list.length) { sum += list[j]; n++; }
+        return sum / n;
+      });
+
+      // Bóng rất mềm: sáng ở giữa phía trên, tối dần nhẹ ra mép, không viền
+      function ballShape(b) {
+        const q = b.squash, r = b.r, at0 = pos(b), path = outline(b);
+        ctx.save();
+        ctx.translate(at0.x, at0.y + r * q);
+        ctx.scale(1 + q * 0.7, 1 - q);
+        const g = ctx.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r * 1.05);
+        g.addColorStop(0, "#ffffff"); g.addColorStop(0.6, "#fdfeff"); g.addColorStop(1, "#dde4ee");
+        ctx.fillStyle = g; ctx.fill(path);
+        ctx.fillStyle = grain; ctx.fill(path);
+        ctx.strokeStyle = EDGE; ctx.lineWidth = 0.75; ctx.stroke(path);
+        if (b.rest && !b.on && b !== held) { // đang nằm trên đất
+          const melt = ctx.createLinearGradient(0, r * 0.15, 0, r * 0.72);
+          melt.addColorStop(0, "rgba(255,255,255,0)"); melt.addColorStop(1, "#ffffff");
+          ctx.clip(path);
+          ctx.fillStyle = melt; ctx.fillRect(-r * 1.2, r * 0.15, r * 2.4, r);
+        }
+        ctx.restore();
+      }
+      function dot(x, y, r, color) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+      function line(x1, y1, x2, y2, color, w) {
+        ctx.strokeStyle = color === TWIG && darkMode ? "#a9a1b8" : color; ctx.lineWidth = w; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      }
+      // Cục trên cùng của chồng tuyết được gắn mặt, khăn, tay
+      // Độ hiện dần: 0 trước mốc a, 1 sau mốc b
+      const fade = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
+
+      // Khăn ôm đúng eo cổ: bề rộng tính từ chỗ hai cục tuyết giao nhau
+      function drawScarf(head, low, r, R, alpha) {
+        const dx = low.x - head.x, dy = low.y - head.y, d = Math.hypot(dx, dy) || 1;
+        const a = clamp((d * d + r * r - R * R) / (2 * d), 0, r * 0.92);
+        const w = Math.sqrt(r * r - a * a) + r * 0.06, t = r * 0.34;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(head.x + dx / d * a, head.y + dy / d * a);
+        ctx.rotate(Math.atan2(-dx, dy));
+        ctx.fillStyle = "#4f6ba8"; ctx.beginPath(); // vạt rủ
+        ctx.moveTo(w * 0.22, 0);
+        ctx.lineTo(w * 0.68, -t * 0.1);
+        ctx.quadraticCurveTo(w * 0.82, r * 0.5, w * 0.86, r * 0.96);
+        ctx.quadraticCurveTo(w * 0.62, r * 1.06, w * 0.34, r * 1.0);
+        ctx.quadraticCurveTo(w * 0.3, r * 0.5, w * 0.22, 0);
+        ctx.fill();
+        ctx.fillStyle = "#6280bd"; ctx.beginPath(); // dải quấn cổ, võng xuống giữa
+        ctx.moveTo(-w, -t * 0.55);
+        ctx.quadraticCurveTo(0, t * 0.35, w, -t * 0.55);
+        ctx.quadraticCurveTo(w * 1.13, -t * 0.05, w * 0.98, t * 0.4);
+        ctx.quadraticCurveTo(0, t * 1.35, -w * 0.98, t * 0.4);
+        ctx.quadraticCurveTo(-w * 1.13, -t * 0.05, -w, -t * 0.55);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Chùm bông: nhiều hình tròn nhỏ chồng nhau, lớp bóng lót phía dưới
+      function fluff(points, size) {
+        points.forEach(([x, y, k = 1]) => dot(x, y + size * 0.22, size * k * 1.04, "#d5dbea"));
+        points.forEach(([x, y, k = 1]) => dot(x, y, size * k, "#ffffff"));
+      }
+      function drawHat(at, r, bounce, a, star) {
+        if (a <= 0) return;
+        const sway = clamp(bounce * 0.1, -0.2, 0.2);
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, a * 2.5);
+        ctx.translate(at.x, at.y);
+        ctx.scale(r, r); // từ đây 1 đơn vị = bán kính đầu
+        // mũ nở ra ngay trên đầu từ viền bông, nảy nhẹ rồi yên (không rơi từ trên xuống)
+        const u = a - 1, pop = 1 + 2.7 * u * u * u + 1.7 * u * u;
+        ctx.translate(0, -0.66); ctx.scale(pop, pop); ctx.translate(0, 0.66);
+        // thân mũ, chóp gập sang một bên
+        const cloth = ctx.createLinearGradient(-0.6, -1.5, 0.8, -0.6);
+        cloth.addColorStop(0, "#fbdde7"); cloth.addColorStop(1, "#f0b7ca");
+        ctx.fillStyle = cloth; ctx.beginPath();
+        ctx.moveTo(-0.76, -0.62);
+        ctx.bezierCurveTo(-0.66, -1.24, -0.2, -1.62, 0.26, -1.56);
+        ctx.bezierCurveTo(0.72, -1.5, 1.08 + sway, -1.18, 1.1 + sway, -0.68);
+        ctx.quadraticCurveTo(0.98 + sway, -0.6, 0.86 + sway, -0.68);
+        ctx.quadraticCurveTo(0.82 + sway * 0.5, -0.98, 0.56, -1.08);
+        ctx.quadraticCurveTo(0.72, -0.86, 0.76, -0.62);
+        ctx.quadraticCurveTo(0, -0.98, -0.76, -0.62);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(190,100,135,0.28)"; ctx.lineWidth = 0.9 / r; ctx.stroke();
+        ctx.lineCap = "round"; ctx.lineWidth = 0.05; // nếp gấp
+        ctx.beginPath(); ctx.moveTo(0.56, -1.08); ctx.quadraticCurveTo(0.34, -1.22, 0.08, -1.2); ctx.stroke();
+        // viền bông cong theo đỉnh đầu, hai mép chạm vào đầu
+        const brim = Array.from({ length: 10 }, (_, i) => {
+          const t = i / 9, u = 1 - t;
+          return [u * u * -0.8 + t * t * 0.8, u * u * -0.54 + 2 * u * t * -0.92 + t * t * -0.54, i % 2 ? 1.1 : 0.95];
+        });
+        ctx.strokeStyle = "rgba(80,100,150,0.13)"; ctx.lineWidth = 0.12; // bóng viền in xuống trán
+        ctx.beginPath(); ctx.moveTo(-0.74, -0.42); ctx.quadraticCurveTo(0, -0.72, 0.74, -0.42); ctx.stroke();
+        fluff(brim, 0.15);
+        const px = 0.98 + sway, py = -0.55;
+        fluff([[px, py, 1.25], [px - 0.13, py + 0.02], [px + 0.13, py + 0.01], [px - 0.06, py - 0.12], [px + 0.07, py - 0.11], [px, py + 0.13]], 0.15);
+        if (star) { // tầng 5: ghim thêm ngôi sao trên viền mũ
+          const glow = 1 + 0.08 * Math.sin(performance.now() / 600);
+          ctx.fillStyle = ctx.strokeStyle = "#f2c66d"; ctx.lineJoin = "round"; ctx.lineWidth = 0.05;
+          ctx.beginPath();
+          for (let i = 0; i < 10; i++) {
+            const angle = -Math.PI / 2 + i * Math.PI / 5, d = (i % 2 ? 0.1 : 0.23) * glow;
+            ctx.lineTo(-0.34 + Math.cos(angle) * d, -0.73 + Math.sin(angle) * d);
+          }
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+        }
+        ctx.restore();
+      }
+      // cúc áo trên mọi khối dưới khăn, tối đa 3 khối, hiện lần lượt từ trên xuống
+      function drawButtons(body, t) {
+        let under = body.on;
+        if (!under) return;
+        const size = Math.max(2.4, under.r * 0.14); // cúc cùng một cỡ
+        for (let n = 0; under && n < 3; n++, under = under.on) {
+          const a = fade(t, 0.55 + n * 0.12, 0.75 + n * 0.12);
+          if (a <= 0) continue;
+          const at = pos(under);
+          ctx.globalAlpha = a;
+          [-0.28, 0.2].forEach((k) => {
+            const x = at.x, y = at.y + under.r * k;
+            dot(x, y + size * 0.18, size, "rgba(40,60,100,0.18)");
+            dot(x, y, size, "#6280bd");
+            dot(x - size * 0.28, y, size * 0.16, "#eef2fb");
+            dot(x + size * 0.28, y, size * 0.16, "#eef2fb");
+          });
+        }
+        ctx.globalAlpha = 1;
+      }
+      function decorate(head) {
+        const body = head.on, t = head.deco;
+        if (!body || t <= 0) return;
+        const top0 = pos(head), low = pos(body), r = head.r;
+        const face = fade(t, 0.3, 0.6), arms = fade(t, 0.45, 0.75);
+        // nhìn theo chuột (đã được làm mượt ở trên)
+        const gx = head.gx, gy = head.gy, look = gx * r * 0.14;
+        const lean = head.lift * r * 0.12;
+        const x = top0.x + look + lean, y = top0.y + gy * r * 0.08;
+        ctx.globalAlpha = arms;
+        const lift = head.lift, shakeArm = head.shakeArm, lag = shakeArm * 0.8;
+        [-1, 1].forEach((s) => {
+          const waving = true; // vẫy cả hai tay
+          const angle = -0.45 - (waving ? lift + shakeArm : 0) + head.squash * 1.5;
+          ctx.save();
+          ctx.translate(low.x + s * body.r * 0.9, low.y - body.r * 0.05);
+          ctx.scale(s, 1);
+          ctx.rotate(angle);
+          const len = body.r * (waving ? 0.72 + lift * 0.2 : 0.72);
+          line(0, 0, len, 0, TWIG, 2);
+          const snowy = head.twig[waving ? 1 : 0];
+          twigSnow(body.r * 0.15, len, snowy);
+          ctx.translate(len * 0.58, 0);
+          ctx.rotate(-0.85 + (waving ? lag : 0));
+          line(0, 0, body.r * 0.3, 0, TWIG, 1.4);
+          twigSnow(body.r * 0.08, body.r * 0.3, snowy * 0.6);
+          ctx.restore();
+        });
+        ctx.globalAlpha = face;
+        const blink = (performance.now() + head.seed * 900) % 3800 < 130;
+        const eye = Math.max(1.3, r * 0.1);
+        [-1, 1].forEach((s) => blink
+          ? line(x + s * r * 0.3 - eye, y - r * 0.2, x + s * r * 0.3 + eye, y - r * 0.2, "#23304d", 1.2)
+          : dot(x + s * r * 0.3 + gx * r * 0.06, y - r * 0.2 + gy * r * 0.08, eye, "#23304d"));
+        ctx.fillStyle = "#e58fa9"; ctx.beginPath();
+        ctx.moveTo(x, y - r * 0.02); ctx.lineTo(x + r * 0.6 * head.nose, y + r * 0.2); ctx.lineTo(x, y + r * 0.2); ctx.fill();
+        ctx.globalAlpha = 1;
+        // chỉ người tuyết đủ 3 cục mới quàng khăn
+        const tiers = level(head); // 2: khăn, 3: mũ noel, 4: cúc áo, 5: sao trên mũ
+        drawScarf(top0, low, r, body.r, fade(t, 0.4, 0.7));
+        if (tiers >= 4) drawButtons(body, t);
+        if (tiers >= 3) drawHat(top0, r, head.sv, fade(t, 0.55, 0.9), tiers >= 5);
+      }
+
+      function frame(now) {
+        const dt = Math.min(0.033, (now - last) / 1000);
+        last = now;
+        const since = (now - fxOffAt) / 1000;
+        if (!fxOn && since > 1.6) { // gió cuốn xong: dọn sạch, lần bật sau bắt đầu lại từ đầu
+          shelves.forEach(({ pile }) => pile.fill(0));
+          balls = []; bits = []; drift = []; held = null; press = null; started = false;
+          return requestAnimationFrame(frame);
+        }
+        measure();
+        if (!started && top.w) { build(); started = true; }
+        shelves.forEach((sh) => {
+          const { pile } = sh;
+          for (let i = 0; i < pile.length; i++) { // tích dần, chỗ nhanh chỗ chậm
+            const most = cap(sh, i);
+            const uneven = sh.card ? 1 + 0.6 * Math.sin((i + sh.seed) / 5) // chỗ đọng nhiều, chỗ ít, đổi dần theo thời gian
+              : 1 + 0.2 * Math.sin(i / 29 + sh.seed + now / 40000) + 0.1 * Math.sin(i / 8 + now / 23000);
+            if (fxOn && pile[i] < most) pile[i] = Math.min(most, pile[i] + dt * (sh.card ? 0.12 : 0.55) * uneven * (1 + 5 * storm));
+          }
+          for (let i = 0; i < pile.length - 1; i++) {
+            const d = pile[i] - pile[i + 1];
+            if (Math.abs(d) > 9) {
+              const move = (Math.abs(d) - 9) * Math.sign(d) * Math.min(0.5, dt * 14);
+              pile[i] -= move; pile[i + 1] += move;
+            }
+          }
+        });
+        weather(now);
+        if (fxOn) step(dt); else blowAway(dt, since);
+        balls.forEach((b) => wobble(b, dt));
+        ctx.clearRect(0, 0, W, H);
+        const blow = stormWind * storm * (330 + Math.sin(now / 600) * 90); // gió giật từng đợt
+        if (storm) {
+          ctx.fillStyle = darkMode ? `rgba(190, 205, 235, ${0.05 * storm})` : `rgba(140, 160, 200, ${0.07 * storm})`;
+          ctx.fillRect(0, 0, W, H);
+          blowSnow(dt, now / 1000, blow);
+        }
+        drawDrift(dt, now / 1000, blow);
+
+        flakes.forEach((f) => {
+          const wind = Math.sin(now / 4100) * 14 + Math.sin(now / 1700) * 6;
+          f.p += dt; f.y += f.v * (1 + storm) * dt; f.x += (Math.sin(f.p) * 10 + wind * f.r * 0.6 + blow * 0.7) * dt;
+          if (f.x < -5) f.x = W + 5; else if (f.x > W + 5) f.x = -5;
+          const under = f.r > 1.6 && shelves.find((sh) => sh.card && onShelf(sh, f.x) && Math.abs(f.y + scrollY - snowTop(sh, f.x)) < 1.5);
+          if (under) { add(under, f.x, 0.6); Object.assign(f, newFlake(-5)); }
+          if (f.y > H + 5) Object.assign(f, newFlake(-5));
+          dot(f.x, f.y, f.r, `rgba(150, 165, 190, ${0.25 + f.r * 0.22})`);
+        });
+
+        ctx.save();
+        ctx.translate(0, -scrollY);
+        const drawSnow = (front) => shelves.forEach((sh) => {
+          const { x: left, y, w, pile: raw } = sh;
+          if (!w || y - scrollY > H + 30 || y - scrollY < -30) return;
+          const feet = balls.filter((b) => b.rest && !b.on && b !== held && b.shelf === sh);
+          if (front && !feet.length) return;
+          const n = raw.length;
+          // hai đầu bo tròn như đọng trên góc thẻ
+          const taper = (i) => { if (!sh.card) return 1; const u = clamp(Math.min(i * COL, w - i * COL) / 15, 0, 1); return Math.sqrt(u * (2 - u)); };
+          const pile = soften(raw).map((h, i) => h * (0.25 + 0.75 * taper(i)) + feet.reduce((most, b) => {
+            const d = Math.abs(left + i * COL - b.x) / (b.r * 2.1);
+            return d < 1 ? Math.max(most, b.r * (0.14 + 0.45 * b.cover) * (1 + Math.cos(d * Math.PI)) / 2) : most;
+          }, 0));
+          const depth = pile.reduce((a, h) => a + h, 0) / n;
+          if (depth < 0.4) return;
+          const full = clamp(depth / 8, 0, 1);
+          ctx.save();
+          if (front) {
+            const around = new Path2D();
+            feet.forEach((b) => around.rect(b.x - b.r * 1.6, y - 120, b.r * 3.2, 130));
+            ctx.clip(around);
+          }
+          ctx.globalAlpha = clamp(depth / 1.2, 0, 1);
+          const span = sh.card ? w : w + 12, start = sh.card ? left : left - 6;
+          const at = (i) => start + Math.min(i * COL, span);
+          const wob = (i) => Math.sin((i + sh.seed) / 2.4) * 0.6 + Math.sin((i + sh.seed * 3) / 4.7) * 0.7;
+          const upper = Array.from({ length: n }, (_, i) => [at(i), y - pile[i] * (pile[i] > 0.6 ? 1 : 0)]);
+          upper[n - 1][0] = start + span;
+          // mép dưới: trên thẻ thì chảy xuống một chút, lượn không đều; dưới đáy thì chạy thẳng
+          const lower = Array.from({ length: n }, (_, k) => {
+            const i = n - 1 - k, edge = Math.min(i * COL, w - i * COL) < 9 ? 3.5 : 0;
+            return [upper[i][0], y + (sh.card ? (3 + wob(i) * 2 + edge) * full : 10)];
+          });
+          const snow = new Path2D();
+          const run = (pts) => {
+            for (let i = 1; i < pts.length - 1; i++)
+              snow.quadraticCurveTo(pts[i][0], pts[i][1], (pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2);
+            snow.lineTo(...pts[pts.length - 1]);
+          };
+          snow.moveTo(...upper[0]); run(upper);
+          snow.quadraticCurveTo(upper[n - 1][0] + (sh.card ? 3 : 0), y + 1, ...lower[0]);
+          run(lower);
+          snow.quadraticCurveTo(upper[0][0] - (sh.card ? 3 : 0), y + 1, ...upper[0]);
+          const g = ctx.createLinearGradient(0, y - 22, 0, y + 8);
+          g.addColorStop(0, darkMode ? "#f2f4f8" : "#ffffff"); g.addColorStop(1, darkMode ? "#e4e8f0" : "#edf1f8");
+          if (!darkMode && !front) { ctx.strokeStyle = "rgba(100,125,175,0.3)"; ctx.lineWidth = 1.6; ctx.stroke(snow); }
+          ctx.fillStyle = g; ctx.fill(snow);
+          ctx.restore();
+        });
+        drawSnow(false);
+        balls.forEach(ballShape);
+        balls.forEach(decorate);
+                drawSnow(true);
+        bits = bits.filter((b) => {
+          b.life -= dt; b.vy += (fxOn ? 900 : 100) * dt; if (!fxOn) b.vx += stormWind * 900 * dt;
+          b.x += b.vx * dt; b.y += b.vy * dt;
+          ctx.globalAlpha = clamp(b.life * 2, 0, 1);
+          dot(b.x, b.y + 1, b.r, "rgba(130,155,200,0.35)");
+          dot(b.x, b.y, b.r, "#f4f8ff");
+          const sh = fxOn && b.vy > 0 && shelves.find((h) => onShelf(h, b.x) && b.y >= snowTop(h, b.x) && b.y <= h.y + 6);
+          if (sh) { add(sh, b.x, b.r * 1.4); return false; }
+          return b.life > 0;
+        });
+        ctx.restore();
+        requestAnimationFrame(frame);
+      }
+      const newFlake = (y) => ({ x: rand(0, W), y, r: rand(0.8, 2), v: rand(40, 95), p: rand(0, 6.3) });
+      const flakes = Array.from({ length: SNOW_COUNT }, () => newFlake(rand(0, H)));
+      nextStorm = performance.now() + rand(25, 50) * 1000; // cơn đầu tiên đến sau chừng nửa phút
+      requestAnimationFrame(frame);
+    })();
+
     fetchRepoFiles().then(loadFileSizes);
   </script>
 </body>
