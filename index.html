@@ -1632,6 +1632,8 @@
       }
 
       function frame(now) {
+        // thanh cuộn hiện ra sau khi danh sách font tải xong làm trang hẹp lại mà không báo "resize": phải đo lại, nếu không tuyết bị lệch
+        if (document.documentElement.clientWidth !== W || window.innerHeight !== H) resize();
         const dt = Math.min(0.033, (now - last) / 1000);
         last = now;
         const since = (now - fxOffAt) / 1000;
