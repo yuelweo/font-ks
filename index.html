@@ -828,7 +828,7 @@
       const ctx = canvas.getContext("2d");
       const rand = (a, b) => a + Math.random() * (b - a);
       const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-      const COL = 6;
+      const COL = 6, CORNER = 14; // CORNER: độ bo góc của thẻ font
       // Mỗi thẻ font có một lớp tuyết riêng, thêm một lớp ở đáy màn hình
       const makeShelf = (card) => ({ x: 0, y: 0, w: 0, pile: [], card, seed: rand(0, 60) });
       const floor = makeShelf(false);
@@ -848,7 +848,7 @@
       // Độ dày tối đa tại mỗi cột (mặt gợn nhẹ). Lúc mới mở gần như chưa có tuyết, rơi lâu mới đầy
       const cap = (sh, i) => {
         const k = i + sh.seed;
-        return sh.card ? 13 + Math.sin(k / 5.3) * 3.5 + Math.sin(k / 2.1 + 1) * 2
+        return sh.card ? 9.5 + Math.sin(k / 5.3) * 1.3 + Math.sin(k / 2.1 + 1) * 0.7 // trên thẻ chỉ đọng mỏng, khoảng 3mm
                        // đáy màn hình: đọng lâu thì dâng tới khoảng nửa màn hình
                        : H * 0.5 * (1 + Math.sin(k / 37) * 0.1 + Math.sin(k / 11 + 2) * 0.05);
       };
@@ -884,7 +884,7 @@
         const i = col(sh, x);
         [0.2, 0.6, 0.2].forEach((k, d) => {
           const j = i + d - 1;
-          if (j >= 0 && j < sh.pile.length) sh.pile[j] = Math.min(sh.card ? 36 : H * 0.58, sh.pile[j] + amount * k);
+          if (j >= 0 && j < sh.pile.length) sh.pile[j] = Math.min(sh.card ? 11.5 : H * 0.58, sh.pile[j] + amount * k);
         });
       }
       // Chỗ tâm cục tuyết khi nằm trên lớp tuyết: lún vào một phần
@@ -927,7 +927,7 @@
         const reach = r * 1.6;
         for (let i = col(sh, x - reach); i <= col(sh, x + reach); i++) {
           const d = Math.abs(sh.x + i * COL - x) / reach;
-          if (d < 1) sh.pile[i] = Math.min(sh.card ? 36 : H * 0.58, sh.pile[i] + r * 0.8 * (1 + Math.cos(d * Math.PI)) / 2 * rand(0.75, 1.15));
+          if (d < 1) sh.pile[i] = Math.min(sh.card ? 11.5 : H * 0.58, sh.pile[i] + r * 0.8 * (1 + Math.cos(d * Math.PI)) / 2 * rand(0.75, 1.15));
         }
       }
       function destroy(b) {
@@ -1692,7 +1692,7 @@
           const taper = (i) => { if (!sh.card) return 1; const u = clamp(Math.min(i * COL, w - i * COL) / 15, 0, 1); return Math.sqrt(u * (2 - u)); };
           const pile = soften(raw).map((h, i) => h * (0.25 + 0.75 * taper(i)) + feet.reduce((most, b) => {
             const d = Math.abs(left + i * COL - b.x) / (b.r * 2.1);
-            return d < 1 ? Math.max(most, b.r * (0.14 + 0.45 * b.cover) * (1 + Math.cos(d * Math.PI)) / 2) : most;
+            return d < 1 ? Math.max(most, Math.min(sh.card ? 3 : H, b.r * (0.14 + 0.45 * b.cover)) * (1 + Math.cos(d * Math.PI)) / 2) : most;
           }, 0));
           const depth = pile.reduce((a, h) => a + h, 0) / n;
           if (depth < 0.4) return;
@@ -1704,26 +1704,36 @@
             ctx.clip(around);
           }
           ctx.globalAlpha = clamp(depth / 1.2, 0, 1);
-          const span = sh.card ? w : w + 12, start = sh.card ? left : left - 6;
-          const at = (i) => start + Math.min(i * COL, span);
-          const wob = (i) => Math.sin((i + sh.seed) / 2.4) * 0.6 + Math.sin((i + sh.seed * 3) / 4.7) * 0.7;
-          const upper = Array.from({ length: n }, (_, i) => [at(i), y - pile[i] * (pile[i] > 0.6 ? 1 : 0)]);
-          upper[n - 1][0] = start + span;
-          // mép dưới: trên thẻ thì chảy xuống một chút, lượn không đều; dưới đáy thì chạy thẳng
-          const lower = Array.from({ length: n }, (_, k) => {
-            const i = n - 1 - k, edge = Math.min(i * COL, w - i * COL) < 9 ? 3.5 : 0;
-            return [upper[i][0], y + (sh.card ? (3 + wob(i) * 2 + edge) * full : 10)];
-          });
           const snow = new Path2D();
-          const run = (pts) => {
-            for (let i = 1; i < pts.length - 1; i++)
-              snow.quadraticCurveTo(pts[i][0], pts[i][1], (pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2);
-            snow.lineTo(...pts[pts.length - 1]);
-          };
-          snow.moveTo(...upper[0]); run(upper);
-          snow.quadraticCurveTo(upper[n - 1][0] + (sh.card ? 3 : 0), y + 1, ...lower[0]);
-          run(lower);
-          snow.quadraticCurveTo(upper[0][0] - (sh.card ? 3 : 0), y + 1, ...upper[0]);
+          if (sh.card) { // lớp mỏng ôm sát mép trên và hai góc bo của thẻ
+            const upper = [], lower = [];
+            for (let u = 2; ; u = Math.min(w - 2, u + 2.5)) {
+              const d = Math.min(u, w - u), drop = d < CORNER ? CORNER - Math.sqrt(CORNER * CORNER - (CORNER - d) ** 2) : 0;
+              const i = Math.min(n - 2, Math.floor(u / COL)), k = u / COL - i;
+              const thick = (pile[i] * (1 - k) + pile[i + 1] * k) * Math.sqrt(clamp((d - 2) / 14, 0, 1));
+              upper.push([left + u, y + drop - thick]);
+              lower.push([left + u, y + drop + Math.min(1, thick / 4) * (1.8 + Math.sin((u / 14) + sh.seed) * 0.7)]);
+              if (u >= w - 2) break;
+            }
+            [...upper, ...lower.reverse()].forEach(([px, py], i) => i ? snow.lineTo(px, py) : snow.moveTo(px, py));
+            snow.closePath();
+          } else {
+            const span = w + 12, start = left - 6;
+            const at = (i) => start + Math.min(i * COL, span);
+            const wob = (i) => Math.sin((i + sh.seed) / 2.4) * 0.6 + Math.sin((i + sh.seed * 3) / 4.7) * 0.7;
+            const upper = Array.from({ length: n }, (_, i) => [at(i), y - pile[i] * (pile[i] > 0.6 ? 1 : 0)]);
+            upper[n - 1][0] = start + span;
+            const lower = Array.from({ length: n }, (_, k) => [upper[n - 1 - k][0], y + 10]);
+            const run = (pts) => {
+              for (let i = 1; i < pts.length - 1; i++)
+                snow.quadraticCurveTo(pts[i][0], pts[i][1], (pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2);
+              snow.lineTo(...pts[pts.length - 1]);
+            };
+            snow.moveTo(...upper[0]); run(upper);
+            snow.quadraticCurveTo(upper[n - 1][0], y + 1, ...lower[0]);
+            run(lower);
+            snow.quadraticCurveTo(upper[0][0], y + 1, ...upper[0]);
+          }
           const g = ctx.createLinearGradient(0, y - 22, 0, y + 8);
           g.addColorStop(0, darkMode ? "#f2f4f8" : "#ffffff"); g.addColorStop(1, darkMode ? "#e4e8f0" : "#edf1f8");
           if (!darkMode && !front) { ctx.strokeStyle = "rgba(100,125,175,0.3)"; ctx.lineWidth = 1.6; ctx.stroke(snow); }
